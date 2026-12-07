@@ -46,10 +46,14 @@ vi.mock("../index.ts");'
 
 mkdir -p packages/contract/inner
 printf 'export const inner = 1;\n' > packages/contract/inner/x.ts
-printf 'export const admin = 1;\n' > packages/db/admin.ts
+planted_admin=""
+if [ ! -f packages/db/admin.ts ]; then
+  printf 'export const admin = 1;\n' > packages/db/admin.ts
+  planted_admin=packages/db/admin.ts
+fi
 expect_fail "tests through entry points" "pnpm run -s lint:modules" packages/contract/tests/bad.test.ts 'export { inner } from "../inner/x.ts";'
 expect_fail "service-role client stays out of request paths" "pnpm run -s lint:modules" packages/contract/bad.ts 'export { admin } from "../db/admin.ts";'
-rm -rf packages/contract/inner packages/db/admin.ts
+rm -rf packages/contract/inner $planted_admin
 
 words="python3 scripts/check-words.py packages/contract/bad.ts"
 expect_fail "no em dashes" "$words" packages/contract/bad.ts "export const s = \"a $(printf '\342\200\224') b\";"

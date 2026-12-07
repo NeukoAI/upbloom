@@ -56,9 +56,29 @@ Google, Granola webhooks ──────────────>│         
 
 - `apps/server` has two entry points from one codebase: `server.ts` (JSON API, MCP endpoint, webhooks) and `worker.ts` (sync, nightly snapshot, sweeps). They deploy as two processes.
 - The iOS app calls only the JSON API. It holds no Supabase service key and never queries Postgres directly. Supabase Auth issues its session.
-- Granola has no webhooks. The worker polls it every 15 minutes with each user's Granola sign-in or API key.
 - The hosted coach runs an open-weight model through an inference provider with a zero-retention agreement. No Anthropic or OpenAI key is required. Users' own AI apps pay for their own models.
 - The domain logic (scoring, quests, reconciliation) runs only on the server. iOS renders what the server returns. The one thing iOS computes is which HealthKit and EventKit samples to upload.
+
+## Connectors
+
+Decided Dec 7. Three ways data comes in, one way it is stored.
+
+1. **On the phone.** The iPhone app reads Apple Health and iPhone calendars and Reminders, then uploads batches to the JSON API.
+2. **Direct API, only where no official MCP server exists.** Google Calendar and Gmail use Google OAuth, push notices and fetches.
+3. **One generic MCP client connector.** Upbloom signs in with OAuth to a vendor's remote MCP server (Granola, Notion, Linear and others) the same way Claude does, then reads on a schedule. We write no per-vendor integration where an official MCP server exists. Adding a vendor is a config row: server URL, the tools to call, and how to map results to signals.
+
+Alongside these, a user's own AI (Claude, ChatGPT, Cursor) can push signals into our MCP server. That path fills gaps. It is never the main source.
+
+Every path writes the same signal records through one ingest function in `apps/server/src/ingest`. Each record carries its provenance:
+
+| Provenance | Comes from | Shown as |
+|---|---|---|
+| `verified` | The phone, a direct API, or a read through a vendor MCP server | Done, no label |
+| `agent_says` | A push from a user's AI app or the hosted coach | "Agent says" until a verified signal confirms it |
+
+The `trust` column in `activity_log` and a matching `provenance` column on `signals` hold this value. Scoring weighs only `verified` signals until they are confirmed.
+
+**Open risk.** Background reads through a vendor's MCP OAuth depend on that vendor's terms and on how long its tokens last without the user present. Verify this with Granola first, before building the generic connector. Granola also offers webhooks (`note.generated`, `note.edited`) on Business and Enterprise plans, but they need a Granola API key. Use them only as an optional speed-up for users who paste a key.
 
 ## Repo layout
 

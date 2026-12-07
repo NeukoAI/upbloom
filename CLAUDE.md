@@ -4,7 +4,8 @@ Read `docs/architecture.md` before changing structure. It is the source for stac
 
 ## Working style
 
-- Use `/pstack:poteto-mode` for any build, fix or refactor. The pstack plugin is enabled in `.claude/settings.json`.
+- Use `/pstack:poteto-mode` for any build, fix or refactor. The pstack plugin and Matt Pocock's skills are enabled in `.claude/settings.json`.
+- Use Matt Pocock's `codebase-design` vocabulary (module, interface, seam, adapter, depth) when shaping modules, and `domain-modeling` to keep `GLOSSARY.md` current.
 - Name the data shape before writing logic.
 - Run `/pstack:no-comments` and `/pstack:unslop` on your diff and PR text before opening a PR.
 

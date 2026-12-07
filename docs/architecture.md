@@ -65,7 +65,7 @@ Decided Dec 7. Three ways data comes in, one way it is stored.
 
 1. **On the phone.** The iPhone app reads Apple Health and iPhone calendars and Reminders, then uploads batches to the JSON API.
 2. **Direct API, only where no official MCP server exists.** Google Calendar and Gmail use Google OAuth, push notices and fetches.
-3. **One generic MCP client connector.** Upbloom signs in with OAuth to a vendor's remote MCP server (Granola, Notion, Linear and others) the same way Claude does, then reads on a schedule. We write no per-vendor integration where an official MCP server exists. Adding a vendor is a config row: server URL, the tools to call, and how to map results to signals.
+3. **One generic MCP client connector.** Upbloom signs in with OAuth to a vendor's remote MCP server (Granola, Notion, Linear and others) the same way Claude does, then reads on a schedule. We write no per-vendor integration where an official MCP server exists. The OAuth sign-in, token refresh and MCP calls are shared code. Each vendor adds its server URL and one mapper function that turns its tool results into signals. Build it for Granola alone first. Generalize the shared part when the second vendor arrives.
 
 Alongside these, a user's own AI (Claude, ChatGPT, Cursor) can push signals into our MCP server. That path fills gaps. It is never the main source.
 
@@ -146,6 +146,7 @@ Each rule is enforced by a tool, not by this doc. A rule without a check gets a 
 | Quest status changes go through one transition table | A typed map of allowed `(status, action) -> status` in core. Tests cover every row. |
 | Every write is idempotent | Ingest rows keyed by `(user_id, provider, external_id)`. Jobs keyed by job name plus user plus day. |
 | Every user table has RLS limited to `auth.uid() = user_id` | A CI test that creates two users and proves neither can read the other's rows in every table |
+| Request handlers query as the user, so RLS applies to them | Each request runs in a transaction that sets the caller's JWT claims. Only worker jobs use the service role, and each job takes exactly one `UserId`. |
 | No `console.log` in shipped code. One structured logger with request IDs and no payload bodies. | Lint rule |
 | UI code uses tokens, never raw hex values or font sizes | Lint rule in `widgets`, SwiftLint custom rule in `apps/ios` |
 | Vercel UI SDK stays at 0.1.0-beta.23 and only in `widgets` | Exact version in `package.json`, `dependency-cruiser` blocks it elsewhere |

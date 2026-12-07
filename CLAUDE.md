@@ -20,3 +20,4 @@ Read `docs/architecture.md` before changing structure. It is the source for stac
 - Paid code lives in `upbloom-cloud` and talks to the core only over the public API and MCP.
 - iOS renders server results. Domain logic stays on the server.
 - No em dashes in docs or UI copy.
+- Use the words in `GLOSSARY.md` in code, MCP tool names and UI copy. Never use the words it lists under Avoid.

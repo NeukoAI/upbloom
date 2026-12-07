@@ -76,7 +76,7 @@ Every path writes the same signal records through one ingest function in `apps/s
 | `verified` | The phone, a direct API, or a read through a vendor MCP server | Done, no label |
 | `agent_says` | A push from a user's AI app or the hosted coach | "Agent says" until a verified signal confirms it |
 
-The `trust` column in `activity_log` and a matching `provenance` column on `signals` hold this value. Scoring weighs only `verified` signals until they are confirmed.
+The `trust` column in `activity_log` and a matching `provenance` column on `signals` hold this value. Scoring counts an `agent_says` signal only after a verified signal confirms it.
 
 **Open risk.** Background reads through a vendor's MCP OAuth depend on that vendor's terms and on how long its tokens last without the user present. Verify this with Granola first, before building the generic connector. Granola also offers webhooks (`note.generated`, `note.edited`) on Business and Enterprise plans, but they need a Granola API key. Use them only as an optional speed-up for users who paste a key.
 

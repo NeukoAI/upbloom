@@ -8,7 +8,7 @@ The architecture has no open design gaps. These are the things left, and most ne
 
 | Open item | Who | Blocks |
 |---|---|---|
-| Turn on the `main` ruleset. GitHub requires Pro (about $4 a month) or a public repo for rulesets on a private repo. | austin | Hard enforcement of the CI gate. Until then the pre-push hook and the `revert` job are the gate. |
+| Point the `main` ruleset at `main`. It targets the default branch, which is `claude/project-thread-6fazri`, so `main` is unprotected (a direct push of an unchecked commit landed on Dec 7). Fix: make `main` the default branch, or set the ruleset target to include `main` by name. | austin | Hard enforcement of the CI gate. Until then the pre-push hook and the `revert` job are the gate. |
 | Apple Developer account, HealthKit entitlement, APNs key | austin | Any iOS build on a device, background Health reads, pushes |
 | A Mac for iOS builds, or paid macOS runner minutes for CI | austin | iOS work by agents |
 | Supabase projects for dev and prod, with the OAuth 2.1 server and dynamic client registration on | austin creates, agents configure | The server, Agent sign-in |

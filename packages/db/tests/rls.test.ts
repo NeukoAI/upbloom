@@ -46,6 +46,27 @@ const seeds: Record<keyof DB, (tx: UserTx, userId: string) => Promise<unknown>> 
         provenance: "you",
       })
       .execute(),
+  signals: (tx, userId) =>
+    tx
+      .insertInto("signals")
+      .values({
+        user_id: userId,
+        kind: "sleep_minutes",
+        day: "2026-12-07",
+        value: 450,
+        source: "you",
+        external_id: randomUUID(),
+        provenance: "you",
+      })
+      .execute(),
+  daily_scores: async (tx, userId) => {
+    await sql`set local role postgres`.execute(tx);
+    await tx
+      .insertInto("daily_scores")
+      .values({ user_id: userId, area: "body", day: "2026-12-07", score: 80, thin: false })
+      .execute();
+    await sql`set local role upbloom_user`.execute(tx);
+  },
   activity_log: (tx, userId) =>
     tx
       .insertInto("activity_log")
@@ -103,6 +124,17 @@ describe("row-level security", () => {
     await expect(asUser(db, signedIn(), (tx) => addTodo(tx, aId))).rejects.toThrow(
       /row-level security/,
     );
+  });
+
+  it("leaves Daily scores to the score job", async () => {
+    await expect(
+      asUser(db, signedIn(), (tx, userId) =>
+        tx
+          .insertInto("daily_scores")
+          .values({ user_id: userId, area: "body", day: "2026-12-07", score: 100, thin: false })
+          .execute(),
+      ),
+    ).rejects.toThrow(/permission denied/);
   });
 
   it("keeps the activity log append-only", async () => {

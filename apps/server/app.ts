@@ -4,6 +4,7 @@ import { bearerAuth } from "hono/bearer-auth";
 import { HTTPException } from "hono/http-exception";
 import { ZodError } from "zod";
 import type { Db } from "@upbloom/db";
+import type { Queue } from "./lib/queue.ts";
 import type { Verifier } from "./auth.ts";
 import { type Env, errorBody, v1 } from "./lib/http.ts";
 import { logError } from "./lib/log.ts";
@@ -12,12 +13,14 @@ import { Conflict, Forbidden, NotFound } from "./lib/write.ts";
 
 export interface Deps {
   readonly db: Db;
+  readonly queue: Queue;
   readonly verify: Verifier;
   readonly publicUrl: string;
   readonly authServer: string;
 }
 
-export const createApp = ({ db, verify, publicUrl, authServer }: Deps) => {
+export const createApp = ({ db, queue, verify, publicUrl, authServer }: Deps) => {
+  const store = { db, queue };
   const metadataUrl = new URL("/.well-known/oauth-protected-resource", publicUrl).href;
   const challenge = `Bearer resource_metadata="${metadataUrl}"`;
   const unauthorized = {
@@ -50,8 +53,8 @@ export const createApp = ({ db, verify, publicUrl, authServer }: Deps) => {
     )
     .use("/v1/*", signedIn)
     .use("/mcp", signedIn)
-    .route("/", v1(db))
-    .all("/mcp", handleMcp(db))
+    .route("/", v1(store))
+    .all("/mcp", handleMcp(store))
     .onError((error, c) => {
       if (error instanceof NotFound) return c.json(errorBody("not_found", error.message), 404);
       if (error instanceof Conflict) {

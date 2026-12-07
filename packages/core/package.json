@@ -5,7 +5,8 @@
   "license": "AGPL-3.0-only",
   "exports": {
     "./plan": "./plan.ts",
-    "./changes": "./changes.ts"
+    "./changes": "./changes.ts",
+    "./progress": "./progress.ts"
   },
   "dependencies": {
     "@upbloom/contract": "workspace:*"

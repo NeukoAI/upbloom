@@ -3,9 +3,9 @@ import { ErrorBody } from "@upbloom/contract/api";
 import { Changes } from "@upbloom/contract/changes";
 import { Goal, GoalList } from "@upbloom/contract/plan";
 import { afterAll, describe, expect, it } from "vitest";
-import { call, db, opId, runTwice, tokenFor } from "./harness.ts";
+import { call, close, opId, runTwice, tokenFor } from "./harness.ts";
 
-afterAll(() => db.destroy());
+afterAll(close);
 
 const goal = { title: "Run a 10k", area: "body", every_day: false, minutes: 45 };
 const habit = { title: "Stretch", area: "body", every_day: true, minutes: 10 };

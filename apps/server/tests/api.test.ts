@@ -3,9 +3,9 @@ import { ErrorBody } from "@upbloom/contract/api";
 import { Changes } from "@upbloom/contract/changes";
 import { Todo, TodoList } from "@upbloom/contract/plan";
 import { afterAll, describe, expect, it } from "vitest";
-import { app, call, db, opId, runTwice, tokenFor } from "./harness.ts";
+import { app, call, close, opId, runTwice, tokenFor } from "./harness.ts";
 
-afterAll(() => db.destroy());
+afterAll(close);
 
 const addRun = async (token: string, op = opId()) => {
   const { status, json } = await call(token, "POST", "/v1/todos", {

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { Changes, ChangesQuery } from "./changes.ts";
+import { IngestSignalsInput, Ingested, NewSignals, Progress, ProgressQuery } from "./progress.ts";
 import {
   ChangeGoal,
   CompleteTodo,
@@ -70,6 +71,20 @@ export const routes = {
     body: ChangeGoal,
     response: Goal,
   },
+  addSignals: {
+    method: "post",
+    path: "/v1/signals",
+    summary: "Add Signals, such as a Check-in. Sending an external_id again replaces its value.",
+    body: NewSignals,
+    response: Ingested,
+  },
+  getProgress: {
+    method: "get",
+    path: "/v1/progress",
+    summary: "Daily score, Window averages and level score for each Area on one day.",
+    query: ProgressQuery,
+    response: Progress,
+  },
   changes: {
     method: "get",
     path: "/v1/changes",
@@ -104,5 +119,17 @@ export const tools = {
       "Add a Goal or Habit, or start, finish, defer or drop one. A Goal an Agent adds is a Suggestion until the person starts it. An Agent cannot change Goals the person already has.",
     input: ManageGoalInput,
     output: z.object(Goal.shape),
+  },
+  ingest_signals: {
+    description:
+      "Send facts you learned about the person, such as pages read or minutes of deep work. They show as Agent says and count toward scores only once the person or a Source backs them.",
+    input: IngestSignalsInput,
+    output: z.object(Ingested.shape),
+  },
+  get_progress: {
+    description:
+      "Each Area's Daily score for one day, its 7, 30 and 90 day Window averages, and its level score. Defaults to today.",
+    input: ProgressQuery,
+    output: z.object(Progress.shape),
   },
 } as const;

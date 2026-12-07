@@ -37,6 +37,15 @@ export interface Completions {
   user_id: string;
 }
 
+export interface DailyScores {
+  area: string;
+  computed_at: Generated<Timestamp>;
+  day: string;
+  score: number | null;
+  thin: boolean;
+  user_id: string;
+}
+
 export interface Goals {
   area: string;
   created_at: Generated<Timestamp>;
@@ -48,6 +57,19 @@ export interface Goals {
   status_at: Generated<Timestamp>;
   title: string;
   user_id: string;
+}
+
+export interface Signals {
+  created_at: Generated<Timestamp>;
+  day: string;
+  external_id: string;
+  id: Generated<string>;
+  kind: string;
+  provenance: string;
+  source: string;
+  updated_at: Generated<Timestamp>;
+  user_id: string;
+  value: number;
 }
 
 export interface Todos {
@@ -71,7 +93,9 @@ export interface Users {
 export interface DB {
   activity_log: ActivityLog;
   completions: Completions;
+  daily_scores: DailyScores;
   goals: Goals;
+  signals: Signals;
   todos: Todos;
   users: Users;
 }

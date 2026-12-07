@@ -1,9 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { createDb } from "@upbloom/db";
+import { makeWorkerUtils, runOnce } from "graphile-worker";
+import { sql } from "kysely";
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from "jose";
 import { expect } from "vitest";
 import { createApp } from "../app.ts";
 import { jwtVerifier } from "../auth.ts";
+import { createTasks, graphileQueue } from "../jobs.ts";
 import { databaseUrl } from "./config.ts";
 
 export const issuer = "http://auth.test/auth/v1";
@@ -13,9 +16,30 @@ const jwks = createLocalJWKSet({
 });
 
 export const db = createDb(databaseUrl);
+const utils = await makeWorkerUtils({ connectionString: databaseUrl });
+await utils.migrate();
+const jobs = createTasks(databaseUrl);
+
+export const runJobs = async (): Promise<void> => {
+  await runOnce({ connectionString: databaseUrl, taskList: jobs.tasks });
+  const { rows } = await sql<{ n: number }>`
+    select count(*)::int as n from graphile_worker.jobs
+    where locked_at is not null or (run_at <= now() and attempts < max_attempts)`.execute(db);
+  if ((rows[0]?.n ?? 0) > 0) {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    await runJobs();
+  }
+};
+
+export const close = async () => {
+  await db.destroy();
+  await utils.release();
+  await jobs.close();
+};
 
 export const app = createApp({
   db,
+  queue: graphileQueue(utils),
   verify: jwtVerifier(jwks, issuer),
   publicUrl: "http://upbloom.test",
   authServer: issuer,

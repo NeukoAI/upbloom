@@ -279,6 +279,92 @@
         }
       }
     },
+    "/v1/signals": {
+      "post": {
+        "operationId": "addSignals",
+        "summary": "Add Signals, such as a Check-in. Sending an external_id again replaces its value.",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewSignals"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ingested"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/progress": {
+      "get": {
+        "operationId": "getProgress",
+        "summary": "Daily score, Window averages and level score for each Area on one day.",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "day",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Day"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Progress"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/changes": {
       "get": {
         "operationId": "changes",
@@ -611,6 +697,195 @@
           }
         },
         "required": ["op_id", "action"],
+        "additionalProperties": false
+      },
+      "SignalKind": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "#/components/schemas/SignalKind",
+        "type": "string",
+        "enum": [
+          "sleep_minutes",
+          "bedtime_minutes",
+          "hrv_ms",
+          "active_minutes",
+          "reading_pages",
+          "deep_work_minutes",
+          "clarity_checkin",
+          "people_minutes",
+          "alignment_checkin",
+          "energy_checkin",
+          "reflection_minutes",
+          "craft_minutes"
+        ],
+        "description": "bedtime_minutes counts from noon, so 11pm is 660. Check-ins run from 0 to 10. hrv_ms is the night's average."
+      },
+      "NewSignal": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "#/components/schemas/NewSignal",
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/SignalKind"
+          },
+          "day": {
+            "$ref": "#/components/schemas/Day"
+          },
+          "value": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "external_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Your id for this fact. Sending it again replaces the value."
+          }
+        },
+        "required": ["kind", "day", "value", "external_id"],
+        "additionalProperties": false
+      },
+      "NewSignals": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "#/components/schemas/NewSignals",
+        "type": "object",
+        "properties": {
+          "op_id": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 100,
+            "description": "Unique per write. A retry with the same key returns the first answer."
+          },
+          "signals": {
+            "minItems": 1,
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NewSignal"
+            }
+          }
+        },
+        "required": ["op_id", "signals"],
+        "additionalProperties": false
+      },
+      "Ingested": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "#/components/schemas/Ingested",
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": ["count"],
+        "additionalProperties": false,
+        "description": "How many Signals were stored."
+      },
+      "AreaProgress": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "#/components/schemas/AreaProgress",
+        "type": "object",
+        "properties": {
+          "area": {
+            "type": "string",
+            "enum": ["body", "work", "mind", "spirit"]
+          },
+          "daily_score": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The day's Daily score, if it has data."
+          },
+          "thin": {
+            "type": "boolean",
+            "description": "Fewer than 2 kinds of Signal came in that day."
+          },
+          "windows": {
+            "type": "object",
+            "properties": {
+              "days_7": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "days_30": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "days_90": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": ["days_7", "days_30", "days_90"],
+            "additionalProperties": false,
+            "description": "Average Daily score over each Window ending on the day."
+          },
+          "level_score": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 4
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "1 plus 3 times the 90 day average over 100."
+          }
+        },
+        "required": ["area", "daily_score", "thin", "windows", "level_score"],
+        "additionalProperties": false
+      },
+      "Progress": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "#/components/schemas/Progress",
+        "type": "object",
+        "properties": {
+          "day": {
+            "$ref": "#/components/schemas/Day"
+          },
+          "areas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AreaProgress"
+            }
+          }
+        },
+        "required": ["day", "areas"],
         "additionalProperties": false
       },
       "ErrorBody": {

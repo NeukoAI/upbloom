@@ -7,7 +7,8 @@
     ".": "./index.ts",
     "./plan": "./plan.ts",
     "./changes": "./changes.ts",
-    "./api": "./api.ts"
+    "./api": "./api.ts",
+    "./progress": "./progress.ts"
   },
   "dependencies": {
     "zod": "4.6.7"

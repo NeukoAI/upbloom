@@ -9,3 +9,7 @@ const Config = z.object({
 export type Config = z.infer<typeof Config>;
 
 export const loadConfig = (): Config => Config.parse(process.env);
+
+const WorkerConfig = Config.pick({ DATABASE_URL: true });
+
+export const loadWorkerConfig = () => WorkerConfig.parse(process.env);

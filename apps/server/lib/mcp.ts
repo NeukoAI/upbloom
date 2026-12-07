@@ -2,12 +2,14 @@ import { StreamableHTTPTransport } from "@hono/mcp";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { tools } from "@upbloom/contract/api";
 import { GoalCommand, TodoCommand } from "@upbloom/contract/plan";
-import type { Db } from "@upbloom/db";
 import type { Context } from "hono";
 import type { Caller } from "../auth.ts";
+import type { Store } from "./queue.ts";
 import type { Env } from "./http.ts";
 import { listTodos, run } from "./plan.ts";
 import { listGoals, runGoal } from "./goals.ts";
+import { ingestSignals } from "./ingest.ts";
+import { getProgress } from "./progress.ts";
 import { Conflict, Forbidden, NotFound } from "./write.ts";
 
 const failed = (message: string) => ({
@@ -23,7 +25,7 @@ const answer = <T extends object>(summary: string, result: T) => ({
 const isRefusal = (error: unknown): error is Error =>
   error instanceof NotFound || error instanceof Conflict || error instanceof Forbidden;
 
-const serverFor = (db: Db, caller: Caller) => {
+const serverFor = (store: Store, caller: Caller) => {
   const server = new McpServer({ name: "upbloom", version: "1" });
 
   server.registerTool(
@@ -35,7 +37,7 @@ const serverFor = (db: Db, caller: Caller) => {
       annotations: { readOnlyHint: true },
     },
     async ({ day }) => {
-      const list = await listTodos(db, caller, day);
+      const list = await listTodos(store, caller, day);
       return answer(`${String(list.todos.length)} To-dos on ${list.day}.`, list);
     },
   );
@@ -56,7 +58,7 @@ const serverFor = (db: Db, caller: Caller) => {
         );
       }
       try {
-        const todo = await run(db, caller, input.idempotency_key, command.data);
+        const todo = await run(store, caller, input.idempotency_key, command.data);
         return answer(`${todo.title}: ${todo.done ? "done" : "open"}.`, todo);
       } catch (error) {
         if (isRefusal(error)) return failed(error.message);
@@ -74,7 +76,7 @@ const serverFor = (db: Db, caller: Caller) => {
       annotations: { readOnlyHint: true },
     },
     async ({ status }) => {
-      const list = await listGoals(db, caller, status);
+      const list = await listGoals(store, caller, status);
       return answer(`${String(list.goals.length)} Goals.`, list);
     },
   );
@@ -97,7 +99,7 @@ const serverFor = (db: Db, caller: Caller) => {
         );
       }
       try {
-        const goal = await runGoal(db, caller, input.idempotency_key, command.data);
+        const goal = await runGoal(store, caller, input.idempotency_key, command.data);
         return answer(`${goal.title}: ${goal.status}.`, goal);
       } catch (error) {
         if (isRefusal(error)) return failed(error.message);
@@ -106,11 +108,42 @@ const serverFor = (db: Db, caller: Caller) => {
     },
   );
 
+  server.registerTool(
+    "ingest_signals",
+    {
+      description: tools.ingest_signals.description,
+      inputSchema: tools.ingest_signals.input,
+      outputSchema: tools.ingest_signals.output,
+      annotations: { idempotentHint: true },
+    },
+    async ({ idempotency_key, signals }) => {
+      const ingested = await ingestSignals(store, caller, idempotency_key, signals);
+      return answer(`Stored ${String(ingested.count)} Signals.`, ingested);
+    },
+  );
+
+  server.registerTool(
+    "get_progress",
+    {
+      description: tools.get_progress.description,
+      inputSchema: tools.get_progress.input,
+      outputSchema: tools.get_progress.output,
+      annotations: { readOnlyHint: true },
+    },
+    async ({ day }) => {
+      const progress = await getProgress(store, caller, day);
+      const line = progress.areas
+        .map((a) => `${a.area} ${a.daily_score === null ? "no data" : String(a.daily_score)}`)
+        .join(", ");
+      return answer(`${progress.day}: ${line}.`, progress);
+    },
+  );
+
   return server;
 };
 
-export const handleMcp = (db: Db) => async (c: Context<Env>) => {
-  const server = serverFor(db, c.get("caller"));
+export const handleMcp = (store: Store) => async (c: Context<Env>) => {
+  const server = serverFor(store, c.get("caller"));
   const transport = new StreamableHTTPTransport({ enableJsonResponse: true });
   await server.connect(transport);
   return transport.handleRequest(c);

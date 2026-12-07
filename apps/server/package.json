@@ -4,7 +4,8 @@
   "type": "module",
   "license": "AGPL-3.0-only",
   "scripts": {
-    "start": "node main.ts"
+    "start": "node main.ts",
+    "worker": "node worker.ts"
   },
   "dependencies": {
     "@hono/mcp": "0.4.0",
@@ -14,6 +15,7 @@
     "@upbloom/contract": "workspace:*",
     "@upbloom/core": "workspace:*",
     "@upbloom/db": "workspace:*",
+    "graphile-worker": "0.18.1",
     "hono": "4.13.23",
     "jose": "6.3.0",
     "kysely": "0.29.9",

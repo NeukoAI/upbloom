@@ -3,9 +3,9 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import { tools } from "@upbloom/contract/api";
 import { Goal, GoalList, Todo, TodoList } from "@upbloom/contract/plan";
 import { afterAll, describe, expect, it } from "vitest";
-import { app, call, db, opId, runTwice, tokenFor } from "./harness.ts";
+import { app, call, close, opId, runTwice, tokenFor } from "./harness.ts";
 
-afterAll(() => db.destroy());
+afterAll(close);
 
 const connect = async (token: string) => {
   const client = new Client({ name: "test-agent", version: "1" });

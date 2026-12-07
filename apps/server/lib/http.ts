@@ -1,11 +1,13 @@
 import { sValidator } from "@hono/standard-validator";
 import { type ErrorBody, type ErrorCode, routes } from "@upbloom/contract/api";
-import type { Db } from "@upbloom/db";
 import { type Context, Hono } from "hono";
 import type { Caller } from "../auth.ts";
+import type { Store } from "./queue.ts";
 import { changesSince } from "./changes.ts";
 import { addGoal, changeGoal, listGoals } from "./goals.ts";
+import { ingestSignals } from "./ingest.ts";
 import { addTodo, completeTodo, listTodos } from "./plan.ts";
+import { getProgress } from "./progress.ts";
 
 export interface Env {
   Variables: { caller: Caller };
@@ -28,19 +30,19 @@ const rejectInvalid = (
   return undefined;
 };
 
-export const v1 = (db: Db) =>
+export const v1 = (store: Store) =>
   new Hono<Env>()
     .get(
       honoPath(routes.listTodos.path),
       sValidator("query", routes.listTodos.query, rejectInvalid),
-      async (c) => c.json(await listTodos(db, c.get("caller"), c.req.valid("query").day)),
+      async (c) => c.json(await listTodos(store, c.get("caller"), c.req.valid("query").day)),
     )
     .post(
       honoPath(routes.addTodo.path),
       sValidator("json", routes.addTodo.body, rejectInvalid),
       async (c) => {
         const { op_id, ...add } = c.req.valid("json");
-        return c.json(await addTodo(db, c.get("caller"), op_id, add));
+        return c.json(await addTodo(store, c.get("caller"), op_id, add));
       },
     )
     .post(
@@ -50,7 +52,7 @@ export const v1 = (db: Db) =>
       async (c) =>
         c.json(
           await completeTodo(
-            db,
+            store,
             c.get("caller"),
             c.req.valid("json").op_id,
             c.req.valid("param").todo_id,
@@ -60,14 +62,14 @@ export const v1 = (db: Db) =>
     .get(
       honoPath(routes.listGoals.path),
       sValidator("query", routes.listGoals.query, rejectInvalid),
-      async (c) => c.json(await listGoals(db, c.get("caller"), c.req.valid("query").status)),
+      async (c) => c.json(await listGoals(store, c.get("caller"), c.req.valid("query").status)),
     )
     .post(
       honoPath(routes.addGoal.path),
       sValidator("json", routes.addGoal.body, rejectInvalid),
       async (c) => {
         const { op_id, ...add } = c.req.valid("json");
-        return c.json(await addGoal(db, c.get("caller"), op_id, add));
+        return c.json(await addGoal(store, c.get("caller"), op_id, add));
       },
     )
     .post(
@@ -78,7 +80,7 @@ export const v1 = (db: Db) =>
         const { op_id, action, replace_goal_id } = c.req.valid("json");
         return c.json(
           await changeGoal(
-            db,
+            store,
             c.get("caller"),
             op_id,
             c.req.valid("param").goal_id,
@@ -88,9 +90,22 @@ export const v1 = (db: Db) =>
         );
       },
     )
+    .post(
+      honoPath(routes.addSignals.path),
+      sValidator("json", routes.addSignals.body, rejectInvalid),
+      async (c) => {
+        const { op_id, signals } = c.req.valid("json");
+        return c.json(await ingestSignals(store, c.get("caller"), op_id, signals));
+      },
+    )
+    .get(
+      honoPath(routes.getProgress.path),
+      sValidator("query", routes.getProgress.query, rejectInvalid),
+      async (c) => c.json(await getProgress(store, c.get("caller"), c.req.valid("query").day)),
+    )
     .get(
       honoPath(routes.changes.path),
       sValidator("query", routes.changes.query, rejectInvalid),
       async (c) =>
-        c.json(await changesSince(db, c.get("caller"), c.req.valid("query").after ?? "0")),
+        c.json(await changesSince(store, c.get("caller"), c.req.valid("query").after ?? "0")),
     );

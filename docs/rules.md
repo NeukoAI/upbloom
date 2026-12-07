@@ -50,7 +50,7 @@
 These land with the first code of their kind. Until then they are reviewer calls.
 
 - Supabase advisors failing on WARN.
-- Run-twice for jobs and webhooks, and a `jobKey()` helper, with the first job.
+- Run-twice for every job and webhook. The first job, `score`, has one (`apps/server/tests/progress.test.ts`) and keys through `jobKey()` in `apps/server/lib/queue.ts`; a check that every task has such a test is still to build.
 - A count budget for MCP tools and a bounded `limit` on list tools, once a tool pages.
 - Swift 6 language mode, warnings as errors, and Swift client drift on a macOS runner.
 - SwiftLint motion bans with the first Swift file: animation curves and springs only from the generated `motion` tokens, no `.scaleEffect(0)`, `.repeatForever` only inside one `Ambient` view that reads Reduce Motion, no `Task.detached`, `DispatchQueue.global` or `DispatchSemaphore`, no `print(`, no `XCTestCase` outside UI tests, and press feedback only through the design system's `ButtonStyle`. Plus Approachable Concurrency and MainActor default isolation in the app target.

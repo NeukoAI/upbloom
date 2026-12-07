@@ -3,8 +3,9 @@ import type { UserId } from "@upbloom/contract";
 import type { Action } from "@upbloom/contract/changes";
 import type { Day } from "@upbloom/contract/plan";
 import { dayIn } from "@upbloom/core/plan";
-import { asUser, type Db, type UserTx } from "@upbloom/db";
+import { asUser, type UserTx } from "@upbloom/db";
 import type { Caller } from "../auth.ts";
+import type { Store } from "./queue.ts";
 
 export class NotFound extends Error {}
 export class Conflict extends Error {}
@@ -28,6 +29,7 @@ interface Write {
   readonly targetId: string;
   readonly action: Action | null;
   readonly also?: readonly Entry[];
+  readonly scoreDays?: readonly Day[];
 }
 
 const isOpKeyConflict = (error: unknown): boolean =>
@@ -36,21 +38,21 @@ const isOpKeyConflict = (error: unknown): boolean =>
   error.constraint === "activity_log_user_id_op_key_key";
 
 export const once = async (
-  db: Db,
+  store: Store,
   caller: Caller,
   opKey: string,
   write: (tx: UserTx, userId: UserId) => Promise<Write>,
 ): Promise<string> => {
   const attempt = () =>
-    asUser(db, caller.claims, async (tx, userId) => {
+    asUser(store.db, caller.claims, async (tx, userId) => {
       const key = `${caller.actor}:${opKey}`;
       const prior = await tx
         .selectFrom("activity_log")
         .select("target_id")
         .where("op_key", "=", key)
         .executeTakeFirst();
-      if (prior !== undefined) return prior.target_id;
-      const { targetId, action, also = [] } = await write(tx, userId);
+      if (prior !== undefined) return { targetId: prior.target_id, userId, scoreDays: [] };
+      const { targetId, action, also = [], scoreDays = [] } = await write(tx, userId);
       if (action !== null) {
         const groupId = randomUUID();
         const entries = [{ targetId, action }, ...also];
@@ -69,12 +71,12 @@ export const once = async (
           )
           .execute();
       }
-      return targetId;
+      return { targetId, userId, scoreDays: action === null ? [] : scoreDays };
     });
-  try {
-    return await attempt();
-  } catch (error) {
+  const written = await attempt().catch((error: unknown) => {
     if (isOpKeyConflict(error)) return attempt();
     throw error;
-  }
+  });
+  if (written.scoreDays.length > 0) await store.queue.score(written.userId, written.scoreDays);
+  return written.targetId;
 };

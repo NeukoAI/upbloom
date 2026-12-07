@@ -1,0 +1,64 @@
+# Rules and their gates
+
+**Check** means CI fails and `scripts/prove-gates.sh` plants a violation to prove it. **Tripwire** means the check wakes up when the first file of its kind lands. **Reviewer** means a judgment call for the fresh-reader review before push. Nothing here is enforced by prose alone.
+
+## Checked
+
+| Rule | Check |
+|---|---|
+| No `any`, no `as`, no `!`, no `@ts-*` comments | typescript-eslint strict, `consistent-type-assertions: never`, `ban-ts-comment` |
+| No inline lint disables. Exceptions go in `eslint.config.js` | `linterOptions.noInlineConfig` |
+| Parse external data with Zod at the edge | `JSON.parse` ban; `c.req.json/query/param/...` ban (use `c.req.valid()`) |
+| Every `switch` on a union is exhaustive | `switch-exhaustiveness-check` |
+| Errors surface. No catch that swallows | `no-restricted-syntax`: every `catch` rethrows |
+| Settings only in a package's `config.ts` | `process.env` ban outside `config.ts` |
+| No string-built SQL | `sql.raw/lit/ref/id` ban |
+| Jobs are idempotent | `jobKeyMode: "unsafe_dedupe"` ban |
+| Mock only at system boundaries | `vi.mock` of a relative path is banned |
+| `packages/core` does no I/O and imports only `contract` | dependency-cruiser `core-is-pure` |
+| Import packages only through their entry points, tests included | dependency-cruiser `entry-points-only`, `tests-through-entry-points` |
+| The service-role client (`packages/db/admin.ts`) never touches a request path | dependency-cruiser `service-role-only-in-jobs` |
+| No cycles; apps don't import apps; UI SDK only in widgets | dependency-cruiser |
+| No raw colors or font sizes in UI code | hex, `rgb()`, `hsl()` and numeric `fontSize` bans; SwiftLint `no_raw_color`, `no_raw_font_size` |
+| Files stay under 300 lines | `max-lines`; SwiftLint `file_length` |
+| Glossary words only | `scripts/check-words.py` reads `_Avoid_` from `GLOSSARY.md` and greps source |
+| No em dashes | `scripts/check-words.py` over every tracked text file |
+| Code is formatted | `biome format` in `pnpm check` |
+| Gates only get stricter; tests aren't deleted | `scripts/guard-gates.sh` needs an ADR for either |
+| Applied migrations are append-only | `scripts/guard-gates.sh`, no escape |
+| Generated files are never hand-edited | CI runs `pnpm gen` then `git diff --exit-code` |
+
+## Tripwires
+
+| Rule | Wakes up when | Check |
+|---|---|---|
+| Migrations are safe to run | the first file in `supabase/migrations/` | squawk (`.squawk.toml`) |
+| Every user table has RLS on `user_id`, tested with two users | the first migration | `guard-stack.sh` fails without `packages/db/tests/rls.test.ts` |
+| `security definer` sets `search_path = ''` | the first migration | `guard-stack.sh` |
+| The public contract only grows | `packages/contract/openapi.json` is on `main` | `oasdiff breaking`, fail on ERR |
+| One error shape | `openapi.json` exists | `guard-stack.sh` requires the `ErrorBody` schema |
+| iOS renders server results | the first Swift file | `.swiftlint.yml`: no `ObservableObject` family, no `NavigationView`, no `@unchecked Sendable`, no `URLSession` outside the generated client, no force unwraps |
+
+## Still to build
+
+These land with the first code of their kind. Until then they are reviewer calls.
+
+- RLS test runs through Kysely as `authenticated`, plus a meta-test that every `public` table appears in it, plus Supabase advisors failing on WARN. Needs `supabase start` in CI.
+- Run-twice harness for routes, jobs, webhooks and MCP tools, and a `jobKey()` helper.
+- MCP tool registry test (count budget, names, bounded `limit`) and a wrong-audience token test.
+- Swift 6 language mode, warnings as errors, and Swift client drift on a macOS runner.
+- knip, a jscpd threshold, Stryker on `packages/core` and a dependency allowlist, each on a ratchet.
+
+## Reviewer calls
+
+- Smallest diff that meets the goal. Nothing nobody asked for.
+- Reuse before you write. Does a helper already exist?
+- Deep modules: would deleting this module remove complexity, or just move it? One adapter is a hypothetical seam; inline it.
+- Delete the old path in the same change. No compatibility shims.
+- Fix the root cause. A guard is a fix only when the state it handles is legitimate.
+- Validate at the edge, trust types inside. No re-validation in core.
+- Domain ideas get their own types (branded IDs from Zod `.brand()`).
+- Tests fail when behavior breaks and pass when only internals change. No tautological tests.
+- Every write is idempotent and keyed, with the right key.
+- iOS holds no domain logic.
+- Paid code lives in `upbloom-cloud` and talks to the core only over the public API and MCP.

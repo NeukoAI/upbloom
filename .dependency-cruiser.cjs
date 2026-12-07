@@ -18,6 +18,21 @@ module.exports = {
       },
     },
     {
+      name: "tests-through-entry-points",
+      comment:
+        "Tests import their own package through its root files, the same interface callers use.",
+      severity: "error",
+      from: { path: "^(apps|packages|plugins)/([^/]+)/tests/" },
+      to: { path: "^$1/$2/[^/]+/", pathNot: "^$1/$2/tests/" },
+    },
+    {
+      name: "service-role-only-in-jobs",
+      comment: "The service-role client bypasses RLS. Request paths query as the user.",
+      severity: "error",
+      from: { pathNot: ["^packages/db/", "^apps/server/src/worker/"] },
+      to: { path: "^packages/db/admin\\.ts$" },
+    },
+    {
       name: "core-is-pure",
       comment: "packages/core does no I/O and imports only packages/contract.",
       severity: "error",

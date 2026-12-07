@@ -13,6 +13,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -21,6 +23,25 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
       - run: ./scripts/prove-gates.sh
+      - name: Gates only get stricter
+        if: github.ref != 'refs/heads/main'
+        run: ./scripts/guard-gates.sh
+      - run: ./scripts/guard-stack.sh
+      - name: Generated files match their sources
+        run: pnpm gen && git diff --exit-code
+      - name: Find the contract on main
+        id: contract
+        run: |
+          if git cat-file -e origin/main:packages/contract/openapi.json 2>/dev/null; then
+            echo "on_main=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: The public contract only grows
+        if: steps.contract.outputs.on_main == 'true' && github.ref != 'refs/heads/main'
+        uses: oasdiff/oasdiff-action/breaking@v0
+        with:
+          base: origin/main:packages/contract/openapi.json
+          revision: HEAD:packages/contract/openapi.json
+          fail-on: ERR
 
   promote:
     needs: check

@@ -42,25 +42,7 @@ The architecture has no open design gaps. These are the things left, and most ne
 
 **Scale.** The server holds no state in memory, so it scales by adding processes. Every table and index starts with `user_id`. Jobs are keyed per user and per day. Raw payloads are deleted after 30 days, so storage grows with normalized rows only. Partition `signals` and `activity_log` by month when they pass about 100 million rows, and not before.
 
-**Enforced now** (`eslint.config.js`, `.dependency-cruiser.cjs`):
-
-| Rule | Check |
-|---|---|
-| No `any`, no `as`, no `@ts-ignore` | ESLint |
-| Exhaustive `switch` on unions | ESLint |
-| `process.env` only in `config.ts` | ESLint |
-| No `JSON.parse` outside Zod schemas | ESLint |
-| No raw hex colors | ESLint |
-| No `console` | ESLint |
-| Files under 300 lines | ESLint |
-| `packages/core` does no I/O | dependency-cruiser |
-| Import other packages only through their root files | dependency-cruiser |
-| Apps never import apps, packages never import apps | dependency-cruiser |
-| Vercel UI SDK only in `packages/widgets` | dependency-cruiser |
-| No dependency cycles | dependency-cruiser |
-| Strict TypeScript, including `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes` | `tsconfig.base.json` |
-
-`scripts/prove-gates.sh` drops a known-bad file for each rule and fails if any rule lets it through. CI runs it on every push, so a weakened rule cannot land.
+**Enforced now.** `docs/rules.md` is the one list of rules, each with the check that enforces it, the tripwire that wakes up with the first file of its kind, or a note that it is a reviewer call. `scripts/prove-gates.sh` plants a known-bad file for every checked rule, and `scripts/guard-gates.sh` blocks weakening a gate without an ADR.
 
 ## 4. Built for agents as the only committers
 

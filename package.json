@@ -8,18 +8,22 @@
   "type": "module",
   "scripts": {
     "prepare": "git config core.hooksPath .githooks",
-    "check": "pnpm typecheck && pnpm lint && pnpm lint:modules && pnpm test",
+    "check": "pnpm typecheck && pnpm lint && pnpm lint:modules && pnpm lint:words && pnpm format:check && pnpm test",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint . --max-warnings 0",
     "lint:modules": "depcruise $(ls -d apps packages plugins 2>/dev/null) --config .dependency-cruiser.cjs",
+    "lint:words": "python3 scripts/check-words.py",
     "test": "vitest run",
-    "format": "biome format --write ."
+    "gen": "pnpm -r --if-present run gen",
+    "format": "biome format --write .",
+    "format:check": "biome format ."
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",
     "@eslint/js": "10.0.1",
     "dependency-cruiser": "18.9.0",
     "eslint": "10.16.0",
+    "squawk-cli": "2.75.0",
     "typescript": "6.0.3",
     "typescript-eslint": "8.74.0",
     "vitest": "5.1.2"

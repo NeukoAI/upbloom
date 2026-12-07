@@ -31,4 +31,43 @@ expect_fail "core does no I/O" "pnpm run -s lint:modules" packages/core/bad.ts '
 export const r = readFileSync;'
 expect_fail "entry points only" "pnpm run -s lint:modules" packages/core/bad.ts 'export { Area } from "../contract/tests/contract.test.ts";'
 
+expect_fail "no inline lint disables" "$lint packages/contract/bad.ts" packages/contract/bad.ts '// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export const x: any = 1;'
+expect_fail "no rgb colors" "$lint packages/contract/bad.ts" packages/contract/bad.ts 'export const c = "rgb(1, 2, 3)";'
+expect_fail "no raw font sizes" "$lint packages/contract/bad.ts" packages/contract/bad.ts 'export const s = { fontSize: 14 };'
+expect_fail "no swallowed errors" "$lint packages/contract/bad.ts" packages/contract/bad.ts 'export const f = (g: () => void): void => { try { g(); } catch { return; } };'
+expect_fail "no string-built SQL" "$lint packages/contract/bad.ts" packages/contract/bad.ts 'declare const sql: { raw: (s: string) => string };
+export const q = sql.raw("select 1");'
+expect_fail "no unsafe_dedupe" "$lint packages/contract/bad.ts" packages/contract/bad.ts 'export const spec = { jobKey: "k", jobKeyMode: "unsafe_dedupe" };'
+expect_fail "request input only via validator" "$lint packages/contract/bad.ts" packages/contract/bad.ts 'declare const c: { req: { json: () => Promise<unknown> } };
+export const b = c.req.json();'
+expect_fail "mock only at boundaries" "$lint packages/contract/tests/bad.test.ts" packages/contract/tests/bad.test.ts 'import { vi } from "vitest";
+vi.mock("../index.ts");'
+
+mkdir -p packages/contract/inner packages/db
+printf 'export const inner = 1;\n' > packages/contract/inner/x.ts
+printf 'export const admin = 1;\n' > packages/db/admin.ts
+expect_fail "tests through entry points" "pnpm run -s lint:modules" packages/contract/tests/bad.test.ts 'export { inner } from "../inner/x.ts";'
+expect_fail "service-role client stays out of request paths" "pnpm run -s lint:modules" packages/contract/bad.ts 'export { admin } from "../db/admin.ts";'
+rm -rf packages/contract/inner packages/db
+
+words="python3 scripts/check-words.py packages/contract/bad.ts"
+expect_fail "no em dashes" "$words" packages/contract/bad.ts "export const s = \"a $(printf '\342\200\224') b\";"
+expect_fail "no glossary Avoid words" "$words" packages/contract/bad.ts 'export const dailyQuest = 1;'
+
+diff_file=$(mktemp)
+guard="GUARD_DIFF=$diff_file ./scripts/guard-gates.sh"
+expect_fail "gate edits need an ADR" "$guard" "$diff_file" "$(printf 'M\teslint.config.js')"
+expect_fail "test deletions need an ADR" "$guard" "$diff_file" "$(printf 'D\tpackages/contract/tests/contract.test.ts')"
+expect_fail "migrations are append-only" "$guard" "$diff_file" "$(printf 'M\tsupabase/migrations/0001_init.sql\nA\tdocs/adr/9999-x.md')"
+
+expect_fail "migrations need the RLS test" "./scripts/guard-stack.sh" supabase/migrations/0001_bad.sql 'select 1;'
+mkdir -p packages/db/tests
+printf 'export {};\n' > packages/db/tests/rls.test.ts
+expect_fail "squawk on migrations" "./scripts/guard-stack.sh" supabase/migrations/0001_bad.sql 'create index idx on t(c);'
+expect_fail "security definer sets search_path" "./scripts/guard-stack.sh" supabase/migrations/0001_bad.sql 'set lock_timeout = '"'"'1s'"'"';
+set statement_timeout = '"'"'5s'"'"';
+create function public.f() returns int language sql security definer as $$ select 1 $$;'
+rm -rf packages/db
+
 exit $fail

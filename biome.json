@@ -1,5 +1,15 @@
 {
   "formatter": { "enabled": true, "indentStyle": "space", "lineWidth": 100 },
   "linter": { "enabled": false },
-  "files": { "includes": ["**", "!**/node_modules", "!**/dist", "!apps/ios"] }
+  "files": {
+    "includes": [
+      "**/*.ts",
+      "**/*.js",
+      "**/*.cjs",
+      "**/*.json",
+      "!**/node_modules",
+      "!**/dist",
+      "!apps/ios"
+    ]
+  }
 }

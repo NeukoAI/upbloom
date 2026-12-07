@@ -4,7 +4,7 @@ import { Area, countsTowardScore, UserId } from "../index.ts";
 describe("contract", () => {
   it("uses glossary words for areas", () => {
     expect(Area.options).toEqual(["body", "work", "mind", "spirit"]);
-    expect(Area.safeParse("vocation").success).toBe(false);
+    expect(Area.safeParse("career").success).toBe(false);
   });
 
   it("never scores an agent claim", () => {

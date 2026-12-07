@@ -3,6 +3,10 @@
   "private": true,
   "type": "module",
   "license": "MIT",
-  "exports": { ".": "./index.ts" },
-  "dependencies": { "zod": "4.6.7" }
+  "exports": {
+    ".": "./index.ts"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  }
 }

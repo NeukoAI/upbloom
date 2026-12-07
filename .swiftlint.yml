@@ -1,0 +1,48 @@
+included:
+  - apps/ios
+excluded:
+  - apps/ios/**/Generated
+strict: true
+opt_in_rules:
+  - force_unwrapping
+  - implicitly_unwrapped_optional
+  - fatal_error_message
+  - discouraged_optional_boolean
+  - empty_count
+  - first_where
+  - unused_declaration
+  - unused_import
+file_length:
+  warning: 300
+  error: 300
+type_body_length:
+  warning: 200
+  error: 250
+function_body_length:
+  warning: 40
+  error: 60
+custom_rules:
+  no_observable_object:
+    regex: '\b(ObservableObject|@Published|@StateObject|@ObservedObject|@EnvironmentObject)\b'
+    message: "Use @Observable with @State, @Bindable and @Environment(Type.self)."
+    severity: error
+  no_navigation_view:
+    regex: '\bNavigationView\b'
+    message: "Use NavigationStack."
+    severity: error
+  no_unchecked_sendable:
+    regex: '@unchecked\s+Sendable|nonisolated\(unsafe\)'
+    message: "Fix the isolation. Unsafe concurrency escapes hide data races."
+    severity: error
+  no_urlsession_outside_client:
+    regex: '\bURLSession\b'
+    message: "Talk to the server only through the generated Upbloom client."
+    severity: error
+  no_raw_color:
+    regex: '(Color\(\s*(red|hue|white):|UIColor\(\s*(red|hue|white):|Color\(\s*"#)'
+    message: "Use a color from UpbloomTokens."
+    severity: error
+  no_raw_font_size:
+    regex: '\.font\(\s*\.system\(\s*size:'
+    message: "Use a type style from UpbloomTokens."
+    severity: error

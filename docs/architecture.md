@@ -174,7 +174,7 @@ Rows and payloads are different shapes on purpose. The server maps a row to a pa
 
 ## Rules that keep out AI slop
 
-Each rule is enforced by a tool, not by this doc. A rule without a check gets a check or gets cut.
+This is the design intent. `docs/rules.md` says which of these are enforced today and by what. A rule without a check gets a check or gets cut.
 
 | Rule | Enforced by |
 |---|---|

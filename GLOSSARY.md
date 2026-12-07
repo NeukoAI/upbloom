@@ -59,7 +59,7 @@ A **To-do** that came out of an **Event**, such as a next step from meeting note
 _Avoid_: action item, next step
 
 **Suggestion**:
-A **Goal** or **To-do** that Upbloom or an **Agent** proposes and the person has not accepted yet.
+A new **Goal** or **To-do** that Upbloom or an **Agent** proposes and the person has not added yet.
 _Avoid_: recommendation, proposal
 
 **Done for you**:
@@ -84,17 +84,29 @@ _Avoid_: integration, provider, feed
 The person's saved connection to a **Source**, held on their account.
 _Avoid_: integration, link, account link
 
+**You**:
+Something the person did or said in the app themselves.
+_Avoid_: manual, self-reported
+
 **Verified**:
 A **Signal** Upbloom read itself from a **Source**.
 _Avoid_: confirmed, trusted
 
 **Agent says**:
-A **Signal** or **To-do** an **Agent** sent in, not yet backed by a **Verified** **Signal**.
+An **Agent**'s claim that something happened, such as a workout or a finished **To-do**. It does not count toward scores until a **You** or **Verified** fact backs it.
 _Avoid_: claimed, unverified
 
 **Needs your OK**:
-A change an **Agent** wants to make that waits for the person to approve it.
+A change an **Agent** wants to make to a **Goal**, **Habit** or **To-do** the person already has. Nothing changes until they approve it.
 _Avoid_: pending, approval request
+
+**Completion**:
+One actor's record that a **To-do** is done. A **To-do** can have several, one each from **You**, a **Source** or an **Agent**.
+_Avoid_: check, status
+
+## The line between Agent says, Suggestion and Needs your OK
+
+A claim that something happened is **Agent says**. Something new for the list is a **Suggestion**. A change to something the person already has **Needs your OK**.
 
 ## Who acts
 

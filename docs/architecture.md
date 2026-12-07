@@ -69,16 +69,43 @@ Decided Dec 7. Three ways data comes in, one way it is stored.
 
 Alongside these, a user's own AI (Claude, ChatGPT, Cursor) can push signals into our MCP server. That path fills gaps. It is never the main source.
 
-Every path writes the same signal records through one ingest function in `apps/server/src/ingest`. Each record carries its provenance:
+Every path writes the same signal records through one ingest function, `ingest(userId, signals, actor)`, in `apps/server/src/ingest`. The server sets each record's provenance from the caller's token. A caller never sends it in the payload.
 
-| Provenance | Comes from | Shown as |
-|---|---|---|
-| `verified` | The phone, a direct API, or a read through a vendor MCP server | Done, no label |
-| `agent_says` | A push from a user's AI app or the hosted coach | "Agent says" until a verified signal confirms it |
+| Provenance | Who is calling | Shown as | Counts toward scores |
+|---|---|---|---|
+| `you` | A signed-in user session from the app | "You" | Yes |
+| `verified` | A Connector read: the phone's HealthKit upload, a direct API, or a vendor MCP server | "Verified" | Yes |
+| `agent_says` | An Agent token: the user's own AI app or the Coach | "Agent says" | Only after a `you` or `verified` fact backs it |
 
-The `trust` column in `activity_log` and a matching `provenance` column on `signals` hold this value. Scoring counts an `agent_says` signal only after a verified signal confirms it.
+The `provenance` column on `signals`, `completions` and `activity_log` holds this value. Scoring takes only `you | verified` as input, so "agent says counts" cannot be expressed in code.
 
 **Open risk.** Background reads through a vendor's MCP OAuth depend on that vendor's terms and on how long its tokens last without the user present. Verify this with Granola first, before building the generic connector. Granola also offers webhooks (`note.generated`, `note.edited`) on Business and Enterprise plans, but they need a Granola API key. Use them only as an optional speed-up for users who paste a key.
+
+## Change feed and undo
+
+Decided Dec 7, from the journeys review. There is no separate outbox or notifications table. The activity log is the change feed.
+
+- **One write, one entry.** Every module writes its rows and one `activity_log` entry in the same transaction. The entry's `id` (a bigint) is the feed cursor.
+- **Nudges carry no data.** After a write, the server sends `{ cursor }` by APNs silent push when the app is closed, or over an open stream when the app is open. The app calls `GET /v1/changes?after=<cursor>`, gets back `{ cursor, stale: View[] }`, and refetches only those views. A lost or doubled nudge costs one extra request.
+- **Completions are facts, one per actor.** Your tap, an Agent's claim and an Apple Health workout are three separate `completions` rows on one To-do. The To-do is done when any live Completion exists. Undoing one leaves the others.
+- **Undo is a new entry.** `activity_log` gets `group_id` (one MCP call or one tap is one group) and `undoes` (the entry being undone). Undo never deletes. Undoing the same group twice changes nothing.
+- **Who may undo.** You can undo anything. An Agent can undo only its own writes.
+- **Scores update on write.** Every write queues a job keyed `score:<user>:<day>`, so five quick taps run one recompute. The nightly snapshot still runs.
+- **Visible pushes.** Only a Needs your OK item may show a visible push. Everything else arrives silently.
+
+New tables: `devices` (APNs tokens) and `completions`. Both get a row in the two-user RLS test.
+
+## Agents and the MCP server
+
+- **Sign-in.** Agents connect with OAuth 2.1, PKCE and dynamic client registration. Use the OAuth 2.1 server built into Supabase Auth instead of writing one. We build the consent screen.
+- **Grants.** An `agent_grants` table holds what each Agent may do: read (always on), add To-dos and Signals (on by default, shown as Agent says), and change Goals and Habits (Needs your OK each time). The MCP adapter checks grants before any write reaches Plan.
+- **Idempotency.** Every MCP write tool requires an `idempotency_key`. The app sends an `op_id` the same way. `(user_id, op_key)` is unique in `activity_log`, so a retry returns the first answer.
+- **The Coach is an Agent.** When someone subscribes, they approve the Coach on the same consent screen as any other Agent, with the same grants. upbloom-cloud stores that Agent token. The app's chat talks to upbloom-cloud, and the Coach calls our MCP server with its token.
+- **Tool names follow `GLOSSARY.md`.** V3.2's tools become: `get_progress`, `list_goals`, `list_todos`, `list_unconfirmed_events`, `ingest_signals`, `record_checkin`, `reconcile_event`, `manage_goal`, `manage_todo`, `update_settings`. Fields named `quadrant` become `area`, and `focus_quadrant` becomes `focus_area`.
+
+## Connector states
+
+Each Connector is in one state: Connecting, Syncing, Connected, Needs sign-in or Off. When a token refresh fails, the Connector moves to Needs sign-in, the worker stops retrying it, and Profile shows one card. The state lives in one transition table in `packages/core`, like Goals and To-dos.
 
 ## Repo layout
 

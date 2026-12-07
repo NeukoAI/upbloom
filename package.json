@@ -1,0 +1,27 @@
+{
+  "name": "upbloom",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "type": "module",
+  "scripts": {
+    "prepare": "git config core.hooksPath .githooks",
+    "check": "pnpm typecheck && pnpm lint && pnpm lint:modules && pnpm test",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint . --max-warnings 0",
+    "lint:modules": "depcruise $(ls -d apps packages plugins 2>/dev/null) --config .dependency-cruiser.cjs",
+    "test": "vitest run",
+    "format": "biome format --write ."
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.10",
+    "@eslint/js": "10.0.1",
+    "dependency-cruiser": "18.9.0",
+    "eslint": "10.16.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0",
+    "vitest": "5.1.2"
+  }
+}

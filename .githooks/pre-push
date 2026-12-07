@@ -1,0 +1,3 @@
+#!/bin/sh
+# Main only takes green commits. Run the same check CI runs.
+pnpm check || { echo "pnpm check failed. Fix it before pushing." >&2; exit 1; }

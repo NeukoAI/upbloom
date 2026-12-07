@@ -1,0 +1,59 @@
+name: ci
+
+on:
+  push:
+    branches: ["**"]
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - run: ./scripts/prove-gates.sh
+
+  promote:
+    needs: check
+    if: startsWith(github.ref, 'refs/heads/agent/')
+    runs-on: ubuntu-latest
+    concurrency: promote-main
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Fast-forward main to this green commit
+        run: |
+          git fetch origin main
+          if git merge-base --is-ancestor origin/main "$GITHUB_SHA"; then
+            git push origin "$GITHUB_SHA:refs/heads/main"
+          else
+            echo "main moved. Rebase this branch on origin/main and push again." >&2
+            exit 1
+          fi
+
+  revert:
+    needs: check
+    if: failure() && github.ref == 'refs/heads/main' && !startsWith(github.event.head_commit.message, 'Revert ')
+    runs-on: ubuntu-latest
+    concurrency: promote-main
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Revert the red commit on main
+        run: |
+          git config user.name "upbloom-ci"
+          git config user.email "ci@users.noreply.github.com"
+          git revert --no-edit "$GITHUB_SHA"
+          git push origin HEAD:main

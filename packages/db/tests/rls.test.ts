@@ -72,6 +72,26 @@ const seeds: Record<keyof DB, (tx: UserTx, userId: string) => Promise<unknown>> 
       .insertInto("agent_grants")
       .values({ user_id: userId, actor: "agent:claude", add_todos: false })
       .execute(),
+  connectors: (tx, userId) =>
+    tx
+      .insertInto("connectors")
+      .values({ user_id: userId, source: "google_calendar", state: "connecting" })
+      .execute(),
+  events: async (tx, userId) => {
+    await sql`set local role postgres`.execute(tx);
+    await tx
+      .insertInto("events")
+      .values({
+        user_id: userId,
+        source: "google_calendar",
+        external_id: randomUUID(),
+        title: "Gym",
+        day: "2026-12-07",
+        provenance: "verified",
+      })
+      .execute();
+    await sql`set local role upbloom_user`.execute(tx);
+  },
   activity_log: (tx, userId) =>
     tx
       .insertInto("activity_log")

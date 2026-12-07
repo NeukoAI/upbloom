@@ -1,10 +1,18 @@
 import { sValidator } from "@hono/standard-validator";
 import { type ErrorBody, type ErrorCode, routes } from "@upbloom/contract/api";
 import { type Context, Hono } from "hono";
+import { z } from "zod";
 import type { Caller } from "../auth.ts";
 import type { Store } from "./queue.ts";
 import { changesSince } from "./changes.ts";
 import { addGoal, changeGoal, listGoals } from "./goals.ts";
+import {
+  calendarChanged,
+  connectGoogle,
+  listConnectors,
+  listEvents,
+  turnOff,
+} from "./connectors.ts";
 import { changeGrant, listAgents } from "./grants.ts";
 import { ingestSignals } from "./ingest.ts";
 import { addTodo, completeTodo, listTodos } from "./plan.ts";
@@ -132,9 +140,63 @@ export const v1 = (store: Store) =>
         );
       },
     )
+    .get(honoPath(routes.listConnectors.path), async (c) =>
+      c.json(await listConnectors(store, c.get("caller"))),
+    )
+    .post(
+      honoPath(routes.connectGoogle.path),
+      sValidator("json", routes.connectGoogle.body, rejectInvalid),
+      async (c) => {
+        const { op_id, server_auth_code, redirect_uri } = c.req.valid("json");
+        return c.json(
+          await connectGoogle(store, c.get("caller"), op_id, server_auth_code, redirect_uri),
+        );
+      },
+    )
+    .post(
+      honoPath(routes.turnOffConnector.path),
+      sValidator("param", routes.turnOffConnector.params, rejectInvalid),
+      sValidator("json", routes.turnOffConnector.body, rejectInvalid),
+      async (c) =>
+        c.json(
+          await turnOff(
+            store,
+            c.get("caller"),
+            c.req.valid("json").op_id,
+            c.req.valid("param").source,
+          ),
+        ),
+    )
+    .get(
+      honoPath(routes.listEvents.path),
+      sValidator("query", routes.listEvents.query, rejectInvalid),
+      async (c) => c.json(await listEvents(store, c.get("caller"), c.req.valid("query").day)),
+    )
     .get(
       honoPath(routes.changes.path),
       sValidator("query", routes.changes.query, rejectInvalid),
       async (c) =>
         c.json(await changesSince(store, c.get("caller"), c.req.valid("query").after ?? "0")),
     );
+
+const GoogleNotice = z.object({
+  "x-goog-channel-token": z.string().max(500),
+  "x-goog-resource-state": z.string().max(50),
+});
+
+export const webhooks = (store: Store) =>
+  new Hono().post(
+    "/webhooks/google-calendar",
+    sValidator("header", GoogleNotice, (result, c) =>
+      result.success ? undefined : c.body(null, 400),
+    ),
+    async (c) => {
+      const notice = c.req.valid("header");
+      const known = await calendarChanged(
+        store,
+        notice["x-goog-channel-token"],
+        notice["x-goog-resource-state"],
+      );
+      return c.body(null, known ? 204 : 404);
+    },
+  );

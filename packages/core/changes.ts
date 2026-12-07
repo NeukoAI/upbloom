@@ -18,7 +18,10 @@ const viewsChangedBy = (action: Action): readonly View[] => {
     case "undone":
       return ["today", "progress"];
     case "grants.changed":
+    case "connector.changed":
       return [];
+    case "events.synced":
+      return ["today"];
     default: {
       const unhandled: never = action;
       return unhandled;

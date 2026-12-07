@@ -103,6 +103,10 @@ export const reversalOf = (action: Action): Reversal => {
       return { kind: "none", reason: "An undo can't be undone." };
     case "grants.changed":
       return { kind: "none", reason: "Change the Agent's access again instead." };
+    case "connector.changed":
+      return { kind: "none", reason: "Turn the Connector on or off again instead." };
+    case "events.synced":
+      return { kind: "none", reason: "Events follow the calendar they came from." };
     default: {
       const unhandled: never = action;
       return unhandled;

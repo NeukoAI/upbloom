@@ -46,12 +46,39 @@ export interface Completions {
   user_id: string;
 }
 
+export interface Connectors {
+  channel_expires_at: Timestamp | null;
+  channel_id: string | null;
+  channel_resource_id: string | null;
+  last_synced_at: Timestamp | null;
+  sealed_refresh_token: string | null;
+  source: string;
+  state: string;
+  sync_token: string | null;
+  updated_at: Generated<Timestamp>;
+  user_id: string;
+}
+
 export interface DailyScores {
   area: string;
   computed_at: Generated<Timestamp>;
   day: string;
   score: number | null;
   thin: boolean;
+  user_id: string;
+}
+
+export interface Events {
+  cancelled: Generated<boolean>;
+  day: string;
+  ends_at: Timestamp | null;
+  external_id: string;
+  id: Generated<string>;
+  provenance: string;
+  source: string;
+  starts_at: Timestamp | null;
+  title: string;
+  updated_at: Generated<Timestamp>;
   user_id: string;
 }
 
@@ -105,7 +132,9 @@ export interface DB {
   activity_log: ActivityLog;
   agent_grants: AgentGrants;
   completions: Completions;
+  connectors: Connectors;
   daily_scores: DailyScores;
+  events: Events;
   goals: Goals;
   signals: Signals;
   todos: Todos;

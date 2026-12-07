@@ -9,7 +9,8 @@
     "./changes": "./changes.ts",
     "./api": "./api.ts",
     "./progress": "./progress.ts",
-    "./activity": "./activity.ts"
+    "./activity": "./activity.ts",
+    "./ingest": "./ingest.ts"
   },
   "dependencies": {
     "zod": "4.6.7"

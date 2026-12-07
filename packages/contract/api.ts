@@ -11,6 +11,14 @@ import {
   Undone,
 } from "./activity.ts";
 import { Changes, ChangesQuery } from "./changes.ts";
+import {
+  ConnectGoogle,
+  ConnectorList,
+  ConnectorParams,
+  EventList,
+  EventListQuery,
+  TurnOff,
+} from "./ingest.ts";
 import { IngestSignalsInput, Ingested, NewSignals, Progress, ProgressQuery } from "./progress.ts";
 import {
   ChangeGoal,
@@ -123,6 +131,34 @@ export const routes = {
     params: AgentParams,
     body: ChangeGrant,
     response: AgentGrant,
+  },
+  listConnectors: {
+    method: "get",
+    path: "/v1/connectors",
+    summary: "The person's Connectors and the state of each.",
+    response: ConnectorList,
+  },
+  connectGoogle: {
+    method: "post",
+    path: "/v1/connectors/google_calendar",
+    summary: "Connect Google Calendar with a server auth code from Google Sign-In.",
+    body: ConnectGoogle,
+    response: ConnectorList,
+  },
+  turnOffConnector: {
+    method: "post",
+    path: "/v1/connectors/{source}/off",
+    summary: "Turn a Connector off. Upbloom stops reading and forgets its sign-in.",
+    params: ConnectorParams,
+    body: TurnOff,
+    response: ConnectorList,
+  },
+  listEvents: {
+    method: "get",
+    path: "/v1/events",
+    summary: "The Events on one day. Defaults to today.",
+    query: EventListQuery,
+    response: EventList,
   },
   changes: {
     method: "get",

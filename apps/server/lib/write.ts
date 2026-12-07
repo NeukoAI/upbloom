@@ -34,6 +34,7 @@ interface Write {
   readonly undoes?: string;
   readonly also?: readonly Entry[];
   readonly scoreDays?: readonly Day[];
+  readonly syncCalendar?: boolean;
 }
 
 const isOpKeyConflict = (error: unknown): boolean =>
@@ -55,8 +56,16 @@ export const once = async (
         .select("target_id")
         .where("op_key", "=", key)
         .executeTakeFirst();
-      if (earlier !== undefined) return { targetId: earlier.target_id, userId, scoreDays: [] };
-      const { action, also = [], scoreDays = [], ...first } = await write(tx, userId);
+      if (earlier !== undefined) {
+        return { targetId: earlier.target_id, userId, scoreDays: [], syncCalendar: false };
+      }
+      const {
+        action,
+        also = [],
+        scoreDays = [],
+        syncCalendar = false,
+        ...first
+      } = await write(tx, userId);
       const targetId = first.targetId;
       if (action !== null) {
         const groupId = randomUUID();
@@ -78,12 +87,18 @@ export const once = async (
           )
           .execute();
       }
-      return { targetId, userId, scoreDays: action === null ? [] : scoreDays };
+      return {
+        targetId,
+        userId,
+        scoreDays: action === null ? [] : scoreDays,
+        syncCalendar: action !== null && syncCalendar,
+      };
     });
   const written = await attempt().catch((error: unknown) => {
     if (isOpKeyConflict(error)) return attempt();
     throw error;
   });
   if (written.scoreDays.length > 0) await store.queue.score(written.userId, written.scoreDays);
+  if (written.syncCalendar) await store.queue.syncCalendar(written.userId);
   return written.targetId;
 };

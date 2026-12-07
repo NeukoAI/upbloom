@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { staleViews } from "../changes.ts";
+import { nextConnectorState } from "../ingest.ts";
 import { dayIn, isDone, isHabit, nextStatus, reversalOf, roomFor } from "../plan.ts";
 
 describe("plan", () => {
@@ -78,5 +79,25 @@ describe("undo", () => {
     expect(reversalOf("goal.finished")).toEqual({ kind: "restore_goal", expect: "done" });
     expect(reversalOf("todo.completed").kind).toBe("withdraw_completion");
     expect(reversalOf("undone").kind).toBe("none");
+  });
+});
+
+describe("Connector states", () => {
+  it.each([
+    ["connecting", "sync_started", "syncing"],
+    ["syncing", "synced", "connected"],
+    ["connected", "sync_started", "syncing"],
+    ["connected", "sign_in_failed", "needs_sign_in"],
+    ["needs_sign_in", "turned_off", "off"],
+  ] as const)("moves %s on %s to %s", (from, step, to) => {
+    expect(nextConnectorState(from, step)).toBe(to);
+  });
+
+  it.each([
+    ["needs_sign_in", "sync_started"],
+    ["off", "sync_started"],
+    ["off", "turned_off"],
+  ] as const)("stops retrying: %s ignores %s", (from, step) => {
+    expect(nextConnectorState(from, step)).toBeUndefined();
   });
 });

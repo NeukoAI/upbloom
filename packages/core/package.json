@@ -6,7 +6,8 @@
   "exports": {
     "./plan": "./plan.ts",
     "./changes": "./changes.ts",
-    "./progress": "./progress.ts"
+    "./progress": "./progress.ts",
+    "./ingest": "./ingest.ts"
   },
   "dependencies": {
     "@upbloom/contract": "workspace:*"

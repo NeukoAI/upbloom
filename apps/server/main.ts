@@ -4,7 +4,7 @@ import { makeWorkerUtils } from "graphile-worker";
 import { createApp } from "./app.ts";
 import { authServerOf, supabaseVerifier } from "./auth.ts";
 import { loadConfig } from "./config.ts";
-import { graphileQueue } from "./jobs.ts";
+import { createCalendar, graphileQueue } from "./jobs.ts";
 
 const config = loadConfig();
 const utils = await makeWorkerUtils({ connectionString: config.DATABASE_URL });
@@ -15,6 +15,10 @@ serve({
   fetch: createApp({
     db: createDb(config.DATABASE_URL),
     queue: graphileQueue(utils),
+    calendar:
+      config.google === undefined
+        ? undefined
+        : createCalendar({ ...config.google, fetch }, config.PUBLIC_URL),
     verify: supabaseVerifier(config.SUPABASE_URL),
     publicUrl: config.PUBLIC_URL,
     authServer: authServerOf(config.SUPABASE_URL),

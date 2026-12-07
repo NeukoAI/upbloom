@@ -4,5 +4,5 @@ project_id = "upbloom"
 port = 54322
 major_version = 17
 
-[inbucket]
+[local_smtp]
 enabled = false

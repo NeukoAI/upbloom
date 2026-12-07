@@ -3,3 +3,6 @@ project_id = "upbloom"
 [db]
 port = 54322
 major_version = 17
+
+[inbucket]
+enabled = false

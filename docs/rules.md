@@ -48,6 +48,9 @@ These land with the first code of their kind. Until then they are reviewer calls
 - Run-twice harness for routes, jobs, webhooks and MCP tools, and a `jobKey()` helper.
 - MCP tool registry test (count budget, names, bounded `limit`) and a wrong-audience token test.
 - Swift 6 language mode, warnings as errors, and Swift client drift on a macOS runner.
+- SwiftLint motion bans with the first Swift file: animation curves and springs only from the generated `motion` tokens, no `.scaleEffect(0)`, `.repeatForever` only inside one `Ambient` view that reads Reduce Motion, no `Task.detached`, `DispatchQueue.global` or `DispatchSemaphore`, no `print(`, no `XCTestCase` outside UI tests, and press feedback only through the design system's `ButtonStyle`. Plus Approachable Concurrency and MainActor default isolation in the app target.
+- ESLint motion bans with the first widget: no `ease-in`, no `transition: all`, no `scale(0)`, no raw `ms` or `cubic-bezier(` values. Use `var(--ub-motion-*)`.
+- One worst-case fixture set from `break-ui`'s catalog in `packages/contract` tests, rendered by widgets and iOS previews.
 - knip, a jscpd threshold, Stryker on `packages/core` and a dependency allowlist, each on a ratchet.
 
 ## Reviewer calls
@@ -62,4 +65,5 @@ These land with the first code of their kind. Until then they are reviewer calls
 - Tests fail when behavior breaks and pass when only internals change. No tautological tests.
 - Every write is idempotent and keyed, with the right key.
 - iOS holds no domain logic.
+- The design rules in `DESIGN.md`, and whether a change should animate at all (`.claude/skills/review-animations/STANDARDS.md`).
 - Paid code lives in `upbloom-cloud` and talks to the core only over the public API and MCP.

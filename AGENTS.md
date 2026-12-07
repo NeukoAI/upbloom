@@ -13,6 +13,16 @@ Agents write all the code here and no person reviews it. A rule counts only if a
 
 Never push to `main`. Never skip the hook. If a check is wrong, change it in its own commit with an ADR in `docs/adr/`. `guard-gates.sh` fails without one.
 
+## UI work
+
+Before building or changing UI, read `DESIGN.md`. Emil Kowalski's skills sit in `.claude/skills/`, pinned in `skills-lock.json`. Change them only with `npx skills`.
+
+- Swift: `write-swift` for every change. For motion and gestures, `apple-design`, `gestures` and `choreograph`. Take their principles and write SwiftUI. Never port their CSS or Motion code.
+- Widgets: `animate`, `emil-design-eng` and `choreograph`. Build on the UI SDK first. `pick-ui-library` only fills a gap the UI SDK leaves, with an ADR.
+- Motion values come from the `motion` tokens: `UB.motionSpringDefault`, `UB.motionSpringFlick`, `UB.motionPress`, `UB.motionPopover` and the ease curves.
+- A new screen or widget: run `break-ui` with worst-case data.
+- A diff that adds or changes motion: review it against `.claude/skills/review-animations/STANDARDS.md` before you push.
+
 ## Before you push
 
 - Use `/pstack:poteto-mode` for any build, fix or refactor.

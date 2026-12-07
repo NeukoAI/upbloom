@@ -623,14 +623,7 @@
             "properties": {
               "code": {
                 "type": "string",
-                "enum": [
-                  "unauthorized",
-                  "forbidden",
-                  "not_found",
-                  "conflict",
-                  "invalid_request",
-                  "internal"
-                ]
+                "enum": ["unauthorized", "not_found", "invalid_request", "internal"]
               },
               "message": {
                 "type": "string"

@@ -55,7 +55,7 @@ describe("Goals over the JSON API", () => {
     const [first] = await addMany(token, goal, 3);
     const full = await add(token);
     expect(full.status).toBe(409);
-    expect(ErrorBody.parse(full.json).error.code).toBe("conflict");
+    expect(ErrorBody.parse(full.json).error.message).toContain("replace_goal_id");
 
     const swapped = await add(token, { ...goal, replace_goal_id: first?.id });
     expect(swapped.goal?.status).toBe("active");
@@ -79,7 +79,7 @@ describe("Goals over the JSON API", () => {
     expect(Goal.parse((await act(token, b.id, "start")).json).status).toBe("active");
     const { status, json } = await act(token, a.id, "start");
     expect(status).toBe(409);
-    expect(ErrorBody.parse(json).error.code).toBe("conflict");
+    expect(ErrorBody.parse(json).error.message).toBe("A done Goal cannot start.");
   });
 
   it("names the Goal views in the change feed", async () => {
@@ -118,6 +118,6 @@ describe("Goals from an Agent", () => {
     const agent = await tokenFor({ sub, clientId: "claude" });
     const { status, json } = await act(agent, mine?.id ?? "", "drop");
     expect(status).toBe(403);
-    expect(ErrorBody.parse(json).error.code).toBe("forbidden");
+    expect(ErrorBody.parse(json).error.message).toContain("Only the person");
   });
 });

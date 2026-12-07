@@ -54,8 +54,12 @@ export const createApp = ({ db, verify, publicUrl, authServer }: Deps) => {
     .all("/mcp", handleMcp(db))
     .onError((error, c) => {
       if (error instanceof NotFound) return c.json(errorBody("not_found", error.message), 404);
-      if (error instanceof Conflict) return c.json(errorBody("conflict", error.message), 409);
-      if (error instanceof Forbidden) return c.json(errorBody("forbidden", error.message), 403);
+      if (error instanceof Conflict) {
+        return c.json(errorBody("invalid_request", error.message), 409);
+      }
+      if (error instanceof Forbidden) {
+        return c.json(errorBody("invalid_request", error.message), 403);
+      }
       if (error instanceof HTTPException) return error.getResponse();
       logError(error, { method: c.req.method, path: c.req.path });
       return c.json(errorBody("internal", "Something went wrong on our side."), 500);

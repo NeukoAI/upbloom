@@ -17,14 +17,7 @@ import {
   TodoParams,
 } from "./plan.ts";
 
-export const ErrorCode = z.enum([
-  "unauthorized",
-  "forbidden",
-  "not_found",
-  "conflict",
-  "invalid_request",
-  "internal",
-]);
+export const ErrorCode = z.enum(["unauthorized", "not_found", "invalid_request", "internal"]);
 export type ErrorCode = z.infer<typeof ErrorCode>;
 
 export const ErrorBody = z

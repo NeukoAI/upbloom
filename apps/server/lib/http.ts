@@ -5,9 +5,11 @@ import type { Caller } from "../auth.ts";
 import type { Store } from "./queue.ts";
 import { changesSince } from "./changes.ts";
 import { addGoal, changeGoal, listGoals } from "./goals.ts";
+import { changeGrant, listAgents } from "./grants.ts";
 import { ingestSignals } from "./ingest.ts";
 import { addTodo, completeTodo, listTodos } from "./plan.ts";
 import { getProgress } from "./progress.ts";
+import { listActivity, undoGroup } from "./undo.ts";
 
 export interface Env {
   Variables: { caller: Caller };
@@ -102,6 +104,33 @@ export const v1 = (store: Store) =>
       honoPath(routes.getProgress.path),
       sValidator("query", routes.getProgress.query, rejectInvalid),
       async (c) => c.json(await getProgress(store, c.get("caller"), c.req.valid("query").day)),
+    )
+    .get(
+      honoPath(routes.listActivity.path),
+      sValidator("query", routes.listActivity.query, rejectInvalid),
+      async (c) => c.json(await listActivity(store, c.get("caller"), c.req.valid("query").before)),
+    )
+    .post(
+      honoPath(routes.undo.path),
+      sValidator("json", routes.undo.body, rejectInvalid),
+      async (c) => {
+        const { op_id, group_id } = c.req.valid("json");
+        return c.json(await undoGroup(store, c.get("caller"), op_id, group_id));
+      },
+    )
+    .get(honoPath(routes.listAgents.path), async (c) =>
+      c.json(await listAgents(store, c.get("caller"))),
+    )
+    .post(
+      honoPath(routes.changeGrant.path),
+      sValidator("param", routes.changeGrant.params, rejectInvalid),
+      sValidator("json", routes.changeGrant.body, rejectInvalid),
+      async (c) => {
+        const { op_id, ...change } = c.req.valid("json");
+        return c.json(
+          await changeGrant(store, c.get("caller"), op_id, c.req.valid("param").agent, change),
+        );
+      },
     )
     .get(
       honoPath(routes.changes.path),

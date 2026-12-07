@@ -21,9 +21,18 @@ export interface ActivityLog {
   group_id: string;
   id: Generated<Int8>;
   op_key: string;
+  prior: string | null;
   provenance: string;
   target_id: string;
   undoes: Int8 | null;
+  user_id: string;
+}
+
+export interface AgentGrants {
+  actor: string;
+  add_signals: Generated<boolean>;
+  add_todos: Generated<boolean>;
+  updated_at: Generated<Timestamp>;
   user_id: string;
 }
 
@@ -53,6 +62,7 @@ export interface Goals {
   habit: boolean;
   id: Generated<string>;
   provenance: string;
+  removed_at: Timestamp | null;
   status: string;
   status_at: Generated<Timestamp>;
   title: string;
@@ -79,6 +89,7 @@ export interface Todos {
   day: string;
   id: Generated<string>;
   provenance: string;
+  removed_at: Timestamp | null;
   title: string;
   user_id: string;
 }
@@ -92,6 +103,7 @@ export interface Users {
 
 export interface DB {
   activity_log: ActivityLog;
+  agent_grants: AgentGrants;
   completions: Completions;
   daily_scores: DailyScores;
   goals: Goals;

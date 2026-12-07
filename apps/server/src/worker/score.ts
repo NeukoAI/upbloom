@@ -26,6 +26,7 @@ export const scoreDay = (db: Db, userId: UserId, day: Day): Promise<void> =>
       .innerJoin("completions", "completions.todo_id", "todos.id")
       .where("todos.user_id", "=", userId)
       .where("todos.day", "=", day)
+      .where("todos.removed_at", "is", null)
       .where("completions.undone_at", "is", null)
       .where("completions.provenance", "in", counted)
       .execute();
@@ -35,6 +36,7 @@ export const scoreDay = (db: Db, userId: UserId, day: Day): Promise<void> =>
       .select("goals.area")
       .where("goals.user_id", "=", userId)
       .where("goals.status", "=", "done")
+      .where("goals.removed_at", "is", null)
       .where(sql<string>`(goals.status_at at time zone users.timezone)::date`, "=", day)
       .execute();
     const earlier = await tx

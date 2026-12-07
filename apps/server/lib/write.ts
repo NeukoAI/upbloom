@@ -20,14 +20,18 @@ export const today = async (tx: UserTx, userId: UserId, now: Date): Promise<Day>
   return dayIn(timezone, now);
 };
 
-interface Entry {
+export interface Entry {
   readonly targetId: string;
   readonly action: Action;
+  readonly prior?: string;
+  readonly undoes?: string;
 }
 
 interface Write {
   readonly targetId: string;
   readonly action: Action | null;
+  readonly prior?: string;
+  readonly undoes?: string;
   readonly also?: readonly Entry[];
   readonly scoreDays?: readonly Day[];
 }
@@ -46,16 +50,17 @@ export const once = async (
   const attempt = () =>
     asUser(store.db, caller.claims, async (tx, userId) => {
       const key = `${caller.actor}:${opKey}`;
-      const prior = await tx
+      const earlier = await tx
         .selectFrom("activity_log")
         .select("target_id")
         .where("op_key", "=", key)
         .executeTakeFirst();
-      if (prior !== undefined) return { targetId: prior.target_id, userId, scoreDays: [] };
-      const { targetId, action, also = [], scoreDays = [] } = await write(tx, userId);
+      if (earlier !== undefined) return { targetId: earlier.target_id, userId, scoreDays: [] };
+      const { action, also = [], scoreDays = [], ...first } = await write(tx, userId);
+      const targetId = first.targetId;
       if (action !== null) {
         const groupId = randomUUID();
-        const entries = [{ targetId, action }, ...also];
+        const entries: Entry[] = [{ ...first, action }, ...also];
         await tx
           .insertInto("activity_log")
           .values(
@@ -67,6 +72,8 @@ export const once = async (
               provenance: caller.provenance,
               action: entry.action,
               target_id: entry.targetId,
+              prior: entry.prior ?? null,
+              undoes: entry.undoes ?? null,
             })),
           )
           .execute();

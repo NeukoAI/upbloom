@@ -11,6 +11,8 @@ export const Action = z.enum([
   "goal.dropped",
   "signals.added",
   "progress.scored",
+  "undone",
+  "grants.changed",
 ]);
 export type Action = z.infer<typeof Action>;
 

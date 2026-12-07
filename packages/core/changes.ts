@@ -15,6 +15,10 @@ const viewsChangedBy = (action: Action): readonly View[] => {
     case "signals.added":
     case "progress.scored":
       return ["progress"];
+    case "undone":
+      return ["today", "progress"];
+    case "grants.changed":
+      return [];
     default: {
       const unhandled: never = action;
       return unhandled;

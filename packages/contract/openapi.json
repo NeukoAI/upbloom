@@ -365,6 +365,178 @@
         }
       }
     },
+    "/v1/activity": {
+      "get": {
+        "operationId": "listActivity",
+        "summary": "What changed on the account and who changed it, newest first.",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActivityList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/undo": {
+      "post": {
+        "operationId": "undo",
+        "summary": "Reverse every change in one group. Undoing it again changes nothing.",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Undo"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Undone"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/agents": {
+      "get": {
+        "operationId": "listAgents",
+        "summary": "The Agents that have written to the account, and what each may write.",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/agents/{agent}/grants": {
+      "post": {
+        "operationId": "changeGrant",
+        "summary": "Turn an Agent's write access on or off.",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "agent",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/AgentName"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeGrant"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentGrant"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/changes": {
       "get": {
         "operationId": "changes",
@@ -697,6 +869,187 @@
           }
         },
         "required": ["op_id", "action"],
+        "additionalProperties": false
+      },
+      "GroupId": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "#/components/schemas/GroupId",
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+        "description": "One tap or one MCP call. Undo works on a whole group."
+      },
+      "ActivityEntry": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "#/components/schemas/ActivityEntry",
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/Cursor"
+          },
+          "group_id": {
+            "$ref": "#/components/schemas/GroupId"
+          },
+          "actor": {
+            "type": "string",
+            "description": "you, upbloom, or agent: and the Agent's id."
+          },
+          "by": {
+            "type": "string",
+            "enum": ["you", "verified", "agent_says"]
+          },
+          "action": {
+            "type": "string",
+            "description": "What happened, such as todo.added or goal.finished. New ones appear."
+          },
+          "target_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "undoes": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Cursor"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "undone": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "group_id",
+          "actor",
+          "by",
+          "action",
+          "target_id",
+          "at",
+          "undoes",
+          "undone"
+        ],
+        "additionalProperties": false
+      },
+      "ActivityList": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "#/components/schemas/ActivityList",
+        "type": "object",
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ActivityEntry"
+            }
+          }
+        },
+        "required": ["entries"],
+        "additionalProperties": false,
+        "description": "Newest first."
+      },
+      "Undo": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "#/components/schemas/Undo",
+        "type": "object",
+        "properties": {
+          "op_id": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 100,
+            "description": "Unique per write. A retry with the same key returns the first answer."
+          },
+          "group_id": {
+            "$ref": "#/components/schemas/GroupId"
+          }
+        },
+        "required": ["op_id", "group_id"],
+        "additionalProperties": false
+      },
+      "Undone": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "#/components/schemas/Undone",
+        "type": "object",
+        "properties": {
+          "undone": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": ["undone"],
+        "additionalProperties": false,
+        "description": "How many changes were reversed. 0 if already undone."
+      },
+      "AgentName": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "#/components/schemas/AgentName",
+        "type": "string",
+        "pattern": "^[\\w.-]{1,100}$",
+        "description": "The Agent's client id."
+      },
+      "AgentGrant": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "#/components/schemas/AgentGrant",
+        "type": "object",
+        "properties": {
+          "agent": {
+            "$ref": "#/components/schemas/AgentName"
+          },
+          "add_todos": {
+            "type": "boolean",
+            "description": "Add To-dos, Completions and Suggestions."
+          },
+          "add_signals": {
+            "type": "boolean",
+            "description": "Send Signals."
+          }
+        },
+        "required": ["agent", "add_todos", "add_signals"],
+        "additionalProperties": false,
+        "description": "What an Agent may write. Reading is always on."
+      },
+      "AgentList": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "#/components/schemas/AgentList",
+        "type": "object",
+        "properties": {
+          "agents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentGrant"
+            }
+          }
+        },
+        "required": ["agents"],
+        "additionalProperties": false
+      },
+      "ChangeGrant": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "#/components/schemas/ChangeGrant",
+        "type": "object",
+        "properties": {
+          "op_id": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 100,
+            "description": "Unique per write. A retry with the same key returns the first answer."
+          },
+          "add_todos": {
+            "type": "boolean"
+          },
+          "add_signals": {
+            "type": "boolean"
+          }
+        },
+        "required": ["op_id"],
         "additionalProperties": false
       },
       "SignalKind": {

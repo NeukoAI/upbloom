@@ -1,5 +1,6 @@
 import { StreamableHTTPTransport } from "@hono/mcp";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { GroupId } from "@upbloom/contract/activity";
 import { tools } from "@upbloom/contract/api";
 import { GoalCommand, TodoCommand } from "@upbloom/contract/plan";
 import type { Context } from "hono";
@@ -10,6 +11,7 @@ import { listTodos, run } from "./plan.ts";
 import { listGoals, runGoal } from "./goals.ts";
 import { ingestSignals } from "./ingest.ts";
 import { getProgress } from "./progress.ts";
+import { groupOfKey, undoGroup } from "./undo.ts";
 import { Conflict, Forbidden, NotFound } from "./write.ts";
 
 const failed = (message: string) => ({
@@ -117,8 +119,13 @@ const serverFor = (store: Store, caller: Caller) => {
       annotations: { idempotentHint: true },
     },
     async ({ idempotency_key, signals }) => {
-      const ingested = await ingestSignals(store, caller, idempotency_key, signals);
-      return answer(`Stored ${String(ingested.count)} Signals.`, ingested);
+      try {
+        const ingested = await ingestSignals(store, caller, idempotency_key, signals);
+        return answer(`Stored ${String(ingested.count)} Signals.`, ingested);
+      } catch (error) {
+        if (isRefusal(error)) return failed(error.message);
+        throw error;
+      }
     },
   );
 
@@ -136,6 +143,26 @@ const serverFor = (store: Store, caller: Caller) => {
         .map((a) => `${a.area} ${a.daily_score === null ? "no data" : String(a.daily_score)}`)
         .join(", ");
       return answer(`${progress.day}: ${line}.`, progress);
+    },
+  );
+
+  server.registerTool(
+    "undo",
+    {
+      description: tools.undo.description,
+      inputSchema: tools.undo.input,
+      outputSchema: tools.undo.output,
+      annotations: { idempotentHint: true, destructiveHint: true },
+    },
+    async ({ idempotency_key, undo_key }) => {
+      try {
+        const group = await groupOfKey(store, caller, undo_key);
+        const undone = await undoGroup(store, caller, idempotency_key, GroupId.parse(group));
+        return answer(`Reversed ${String(undone.undone)} changes.`, undone);
+      } catch (error) {
+        if (isRefusal(error)) return failed(error.message);
+        throw error;
+      }
     },
   );
 

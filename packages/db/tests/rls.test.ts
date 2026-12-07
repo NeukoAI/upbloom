@@ -67,6 +67,11 @@ const seeds: Record<keyof DB, (tx: UserTx, userId: string) => Promise<unknown>> 
       .execute();
     await sql`set local role upbloom_user`.execute(tx);
   },
+  agent_grants: (tx, userId) =>
+    tx
+      .insertInto("agent_grants")
+      .values({ user_id: userId, actor: "agent:claude", add_todos: false })
+      .execute(),
   activity_log: (tx, userId) =>
     tx
       .insertInto("activity_log")

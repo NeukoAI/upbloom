@@ -1,4 +1,15 @@
 import { z } from "zod";
+import {
+  ActivityList,
+  ActivityQuery,
+  AgentGrant,
+  AgentList,
+  AgentParams,
+  ChangeGrant,
+  Undo,
+  UndoInput,
+  Undone,
+} from "./activity.ts";
 import { Changes, ChangesQuery } from "./changes.ts";
 import { IngestSignalsInput, Ingested, NewSignals, Progress, ProgressQuery } from "./progress.ts";
 import {
@@ -85,6 +96,34 @@ export const routes = {
     query: ProgressQuery,
     response: Progress,
   },
+  listActivity: {
+    method: "get",
+    path: "/v1/activity",
+    summary: "What changed on the account and who changed it, newest first.",
+    query: ActivityQuery,
+    response: ActivityList,
+  },
+  undo: {
+    method: "post",
+    path: "/v1/undo",
+    summary: "Reverse every change in one group. Undoing it again changes nothing.",
+    body: Undo,
+    response: Undone,
+  },
+  listAgents: {
+    method: "get",
+    path: "/v1/agents",
+    summary: "The Agents that have written to the account, and what each may write.",
+    response: AgentList,
+  },
+  changeGrant: {
+    method: "post",
+    path: "/v1/agents/{agent}/grants",
+    summary: "Turn an Agent's write access on or off.",
+    params: AgentParams,
+    body: ChangeGrant,
+    response: AgentGrant,
+  },
   changes: {
     method: "get",
     path: "/v1/changes",
@@ -131,5 +170,11 @@ export const tools = {
       "Each Area's Daily score for one day, its 7, 30 and 90 day Window averages, and its level score. Defaults to today.",
     input: ProgressQuery,
     output: z.object(Progress.shape),
+  },
+  undo: {
+    description:
+      "Reverse one of your own earlier calls, named by its idempotency_key. You can undo only your own changes.",
+    input: UndoInput,
+    output: z.object(Undone.shape),
   },
 } as const;

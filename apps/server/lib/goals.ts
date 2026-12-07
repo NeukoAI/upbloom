@@ -12,6 +12,7 @@ import { asUser, type DB, type UserTx } from "@upbloom/db";
 import { sql, type Selectable } from "kysely";
 import type { Caller } from "../auth.ts";
 import type { Store } from "./queue.ts";
+import { requireGrant } from "./grants.ts";
 import { Conflict, Forbidden, NotFound, once, today } from "./write.ts";
 
 type Add = Omit<Extract<GoalCommand, { action: "add" }>, "action">;
@@ -28,21 +29,35 @@ const toGoal = (row: Selectable<DB["goals"]>): Goal =>
 
 export const listGoals = (store: Store, caller: Caller, status: GoalStatus | undefined) =>
   asUser(store.db, caller.claims, async (tx) => {
-    let query = tx.selectFrom("goals").selectAll().orderBy("created_at");
+    let query = tx
+      .selectFrom("goals")
+      .selectAll()
+      .where("removed_at", "is", null)
+      .orderBy("created_at");
     if (status !== undefined) query = query.where("status", "=", status);
     return GoalList.parse({ goals: (await query.execute()).map(toGoal) });
   });
 
 const getGoal = (store: Store, caller: Caller, id: GoalId): Promise<Goal> =>
   asUser(store.db, caller.claims, async (tx) => {
-    const row = await tx.selectFrom("goals").selectAll().where("id", "=", id).executeTakeFirst();
+    const row = await tx
+      .selectFrom("goals")
+      .selectAll()
+      .where("id", "=", id)
+      .where("removed_at", "is", null)
+      .executeTakeFirst();
     if (row === undefined) throw new NotFound(`No Goal ${id}`);
     return toGoal(row);
   });
 
 const holdCap = async (tx: UserTx, userId: UserId) => {
   await sql`select pg_advisory_xact_lock(hashtextextended(${userId}, 0))`.execute(tx);
-  return tx.selectFrom("goals").select(["id", "habit"]).where("status", "=", "active").execute();
+  return tx
+    .selectFrom("goals")
+    .select(["id", "habit"])
+    .where("status", "=", "active")
+    .where("removed_at", "is", null)
+    .execute();
 };
 
 const makeRoom = async (
@@ -59,13 +74,14 @@ const makeRoom = async (
     .set({ status: "deferred", status_at: new Date() })
     .where("id", "=", replacing)
     .execute();
-  return [{ targetId: replacing, action: "goal.deferred" as const }];
+  return [{ targetId: replacing, action: "goal.deferred" as const, prior: "active" }];
 };
 
 export const addGoal = async (store: Store, caller: Caller, opKey: string, add: Add) => {
   const id = await once(store, caller, opKey, async (tx, userId) => {
     const habit = isHabit({ everyDay: add.every_day, minutes: add.minutes });
     const suggested = caller.provenance === "agent_says";
+    if (suggested) await requireGrant(tx, caller, "add_todos");
     const also = suggested ? [] : await makeRoom(tx, userId, habit, add.replace_goal_id);
     const goal = await tx
       .insertInto("goals")
@@ -101,6 +117,7 @@ export const changeGoal = async (
       .selectFrom("goals")
       .select(["status", "habit"])
       .where("id", "=", goalId)
+      .where("removed_at", "is", null)
       .executeTakeFirst();
     if (goal === undefined) throw new NotFound(`No Goal ${goalId}`);
     const status = GoalStatus.parse(goal.status);
@@ -115,6 +132,7 @@ export const changeGoal = async (
     return {
       targetId: goalId,
       action: goalActionLogged(action),
+      prior: status,
       also,
       scoreDays: next === "done" ? [await today(tx, userId, new Date())] : [],
     };

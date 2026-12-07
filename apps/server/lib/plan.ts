@@ -5,6 +5,7 @@ import { asUser, type DB, type UserTx } from "@upbloom/db";
 import type { Selectable } from "kysely";
 import type { Caller } from "../auth.ts";
 import type { Store } from "./queue.ts";
+import { requireGrant } from "./grants.ts";
 import { NotFound, once, today } from "./write.ts";
 
 type Add = Extract<TodoCommand, { action: "add" }>;
@@ -46,6 +47,7 @@ export const listTodos = (store: Store, caller: Caller, day: Day | undefined): P
       .selectFrom("todos")
       .selectAll()
       .where("day", "=", listDay)
+      .where("removed_at", "is", null)
       .orderBy("created_at")
       .execute();
     return TodoList.parse({ day: listDay, todos: await withCompletions(tx, rows) });
@@ -53,7 +55,12 @@ export const listTodos = (store: Store, caller: Caller, day: Day | undefined): P
 
 const getTodo = (store: Store, caller: Caller, id: TodoId): Promise<Todo> =>
   asUser(store.db, caller.claims, async (tx) => {
-    const rows = await tx.selectFrom("todos").selectAll().where("id", "=", id).execute();
+    const rows = await tx
+      .selectFrom("todos")
+      .selectAll()
+      .where("id", "=", id)
+      .where("removed_at", "is", null)
+      .execute();
     const [todo] = await withCompletions(tx, rows);
     if (todo === undefined) throw new NotFound(`No To-do ${id}`);
     return todo;
@@ -66,6 +73,7 @@ export const addTodo = async (
   add: Omit<Add, "action">,
 ) => {
   const id = await once(store, caller, opKey, async (tx, userId) => {
+    await requireGrant(tx, caller, "add_todos");
     const todo = await tx
       .insertInto("todos")
       .values({
@@ -89,8 +97,10 @@ export const completeTodo = async (store: Store, caller: Caller, opKey: string, 
       .selectFrom("todos")
       .select("day")
       .where("id", "=", todoId)
+      .where("removed_at", "is", null)
       .executeTakeFirst();
     if (todo === undefined) throw new NotFound(`No To-do ${todoId}`);
+    await requireGrant(tx, caller, "add_todos");
     const added = await tx
       .insertInto("completions")
       .values({

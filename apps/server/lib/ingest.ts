@@ -2,6 +2,7 @@ import { countsTowardScore } from "@upbloom/contract";
 import type { Ingested, NewSignal } from "@upbloom/contract/progress";
 import type { Caller } from "../auth.ts";
 import type { Store } from "./queue.ts";
+import { requireGrant } from "./grants.ts";
 import { once } from "./write.ts";
 
 export const ingestSignals = async (
@@ -11,6 +12,7 @@ export const ingestSignals = async (
   signals: readonly NewSignal[],
 ): Promise<Ingested> => {
   await once(store, caller, opKey, async (tx, userId) => {
+    await requireGrant(tx, caller, "add_signals");
     const stored = await tx
       .insertInto("signals")
       .values(

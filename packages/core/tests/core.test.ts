@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { staleViews } from "../changes.ts";
-import { dayIn, isDone, isHabit, nextStatus, roomFor } from "../plan.ts";
+import { dayIn, isDone, isHabit, nextStatus, reversalOf, roomFor } from "../plan.ts";
 
 describe("plan", () => {
   it("is done while any Completion is live", () => {
@@ -70,5 +70,13 @@ describe("Goals", () => {
     ["dropped", "start"],
   ] as const)("refuses %s then %s", (from, action) => {
     expect(nextStatus(from, action)).toBeUndefined();
+  });
+});
+
+describe("undo", () => {
+  it("restores a Goal only from the status its change left", () => {
+    expect(reversalOf("goal.finished")).toEqual({ kind: "restore_goal", expect: "done" });
+    expect(reversalOf("todo.completed").kind).toBe("withdraw_completion");
+    expect(reversalOf("undone").kind).toBe("none");
   });
 });

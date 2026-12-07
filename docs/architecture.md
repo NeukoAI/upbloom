@@ -41,6 +41,8 @@ Not Supabase Edge Functions for the core. They have short time limits and a Deno
 
 ## How it fits together
 
+See `docs/system-diagram.md` for the full diagram.
+
 ```
 iOS app (SwiftUI) ──HTTPS JSON──┐
                                 ├──> apps/server (Hono)  ──> Postgres on Supabase
@@ -54,6 +56,8 @@ Google, Granola webhooks ──────────────>│         
 
 - `apps/server` has two entry points from one codebase: `server.ts` (JSON API, MCP endpoint, webhooks) and `worker.ts` (sync, nightly snapshot, sweeps). They deploy as two processes.
 - The iOS app calls only the JSON API. It holds no Supabase service key and never queries Postgres directly. Supabase Auth issues its session.
+- Granola has no webhooks. The worker polls it every 15 minutes with each user's Granola sign-in or API key.
+- The hosted coach runs an open-weight model through an inference provider with a zero-retention agreement. No Anthropic or OpenAI key is required. Users' own AI apps pay for their own models.
 - The domain logic (scoring, quests, reconciliation) runs only on the server. iOS renders what the server returns. The one thing iOS computes is which HealthKit and EventKit samples to upload.
 
 ## Repo layout

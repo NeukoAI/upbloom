@@ -21,6 +21,11 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.5.0
+      - name: Start the local database and apply migrations
+        run: supabase start -x gotrue,kong,postgrest,postgres-meta,studio,realtime,storage-api,imgproxy,edge-runtime,logflare,vector,supavisor
       - run: pnpm check
       - run: ./scripts/prove-gates.sh
       - name: Gates only get stricter

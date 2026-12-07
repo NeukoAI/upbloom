@@ -44,12 +44,12 @@ export const b = c.req.json();'
 expect_fail "mock only at boundaries" "$lint packages/contract/tests/bad.test.ts" packages/contract/tests/bad.test.ts 'import { vi } from "vitest";
 vi.mock("../index.ts");'
 
-mkdir -p packages/contract/inner packages/db
+mkdir -p packages/contract/inner
 printf 'export const inner = 1;\n' > packages/contract/inner/x.ts
 printf 'export const admin = 1;\n' > packages/db/admin.ts
 expect_fail "tests through entry points" "pnpm run -s lint:modules" packages/contract/tests/bad.test.ts 'export { inner } from "../inner/x.ts";'
 expect_fail "service-role client stays out of request paths" "pnpm run -s lint:modules" packages/contract/bad.ts 'export { admin } from "../db/admin.ts";'
-rm -rf packages/contract/inner packages/db
+rm -rf packages/contract/inner packages/db/admin.ts
 
 words="python3 scripts/check-words.py packages/contract/bad.ts"
 expect_fail "no em dashes" "$words" packages/contract/bad.ts "export const s = \"a $(printf '\342\200\224') b\";"
@@ -63,13 +63,23 @@ expect_fail "test deletions need an ADR" "$guard" "$diff_file" "$(printf 'D\tpac
 expect_fail "vendored skills change only through npx skills" "$guard" "$diff_file" "$(printf 'M\t.claude/skills/animate/SKILL.md')"
 expect_fail "migrations are append-only" "$guard" "$diff_file" "$(printf 'M\tsupabase/migrations/0001_init.sql\nA\tdocs/adr/9999-x.md')"
 
+rls_test=packages/db/tests/rls.test.ts
+held=$(mktemp)
+mv "$rls_test" "$held"
 expect_fail "migrations need the RLS test" "./scripts/guard-stack.sh" supabase/migrations/0001_bad.sql 'select 1;'
-mkdir -p packages/db/tests
-printf 'export {};\n' > packages/db/tests/rls.test.ts
+mv "$held" "$rls_test"
 expect_fail "squawk on migrations" "./scripts/guard-stack.sh" supabase/migrations/0001_bad.sql 'create index idx on t(c);'
 expect_fail "security definer sets search_path" "./scripts/guard-stack.sh" supabase/migrations/0001_bad.sql 'set lock_timeout = '"'"'1s'"'"';
 set statement_timeout = '"'"'5s'"'"';
 create function public.f() returns int language sql security definer as $$ select 1 $$;'
-rm -rf packages/db
+
+db=postgresql://postgres:postgres@127.0.0.1:54322/postgres
+psql -q "$db" -c 'create table public.planted (id bigint primary key, user_id uuid not null)'
+if pnpm exec vitest run packages/db >/dev/null 2>&1; then
+  echo "NOT ENFORCED: every public table is in the RLS test"; fail=1
+else
+  echo "enforced: every public table is in the RLS test"
+fi
+psql -q "$db" -c 'drop table public.planted'
 
 exit $fail

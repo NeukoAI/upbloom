@@ -1,0 +1,13 @@
+{
+  "name": "@upbloom/core",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "exports": {
+    "./plan": "./plan.ts",
+    "./changes": "./changes.ts"
+  },
+  "dependencies": {
+    "@upbloom/contract": "workspace:*"
+  }
+}

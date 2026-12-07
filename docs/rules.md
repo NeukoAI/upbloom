@@ -28,14 +28,19 @@
 | Gates only get stricter; tests aren't deleted | `scripts/guard-gates.sh` needs an ADR for either |
 | Applied migrations are append-only | `scripts/guard-gates.sh`, no escape |
 | Generated files are never hand-edited | CI runs `pnpm gen` then `git diff --exit-code` |
+| Every table in `public` has RLS on, is in the two-user test, and is closed to `anon` and `authenticated` ([ADR 0008](adr/0008-the-server-is-the-only-way-in.md)) | `packages/db/tests/rls.test.ts` against a real database, queried through Kysely as `upbloom_user`; `prove-gates.sh` plants an uncovered table |
+| The activity log is append-only | `upbloom_user` has only `select` and `insert` on it; the RLS test tries `update` and `delete` |
+| Writes are idempotent | Routes and MCP tools take an `op_id` or `idempotency_key`; `runTwice` in `apps/server/tests` sends each write twice and expects the same answer |
+| MCP offers exactly the tools in the contract | `apps/server/tests/mcp.test.ts` compares `tools/list` with `tools` in `@upbloom/contract/api` |
+| Tokens with the wrong audience, issuer or subject are refused | `apps/server/tests/api.test.ts` |
 
 ## Tripwires
 
 | Rule | Wakes up when | Check |
 |---|---|---|
-| Migrations are safe to run | the first file in `supabase/migrations/` | squawk (`.squawk.toml`) |
-| Every user table has RLS on `user_id`, tested with two users | the first migration | `guard-stack.sh` fails without `packages/db/tests/rls.test.ts` |
-| `security definer` sets `search_path = ''` | the first migration | `guard-stack.sh` |
+| Migrations are safe to run | awake since the first migration | squawk (`.squawk.toml`) |
+| Every user table has RLS on `user_id`, tested with two users | awake since the first migration | `guard-stack.sh` fails without `packages/db/tests/rls.test.ts` |
+| `security definer` sets `search_path = ''` | awake since the first migration | `guard-stack.sh` |
 | The public contract only grows | `packages/contract/openapi.json` is on `main` | `oasdiff breaking`, fail on ERR |
 | One error shape | `openapi.json` exists | `guard-stack.sh` requires the `ErrorBody` schema |
 | iOS renders server results | the first Swift file | `.swiftlint.yml`: no `ObservableObject` family, no `NavigationView`, no `@unchecked Sendable`, no `URLSession` outside the generated client, no force unwraps |
@@ -44,9 +49,9 @@
 
 These land with the first code of their kind. Until then they are reviewer calls.
 
-- RLS test runs through Kysely as `authenticated`, plus a meta-test that every `public` table appears in it, plus Supabase advisors failing on WARN. Needs `supabase start` in CI.
-- Run-twice harness for routes, jobs, webhooks and MCP tools, and a `jobKey()` helper.
-- MCP tool registry test (count budget, names, bounded `limit`) and a wrong-audience token test.
+- Supabase advisors failing on WARN.
+- Run-twice for jobs and webhooks, and a `jobKey()` helper, with the first job.
+- A count budget for MCP tools and a bounded `limit` on list tools, once a tool pages.
 - Swift 6 language mode, warnings as errors, and Swift client drift on a macOS runner.
 - SwiftLint motion bans with the first Swift file: animation curves and springs only from the generated `motion` tokens, no `.scaleEffect(0)`, `.repeatForever` only inside one `Ambient` view that reads Reduce Motion, no `Task.detached`, `DispatchQueue.global` or `DispatchSemaphore`, no `print(`, no `XCTestCase` outside UI tests, and press feedback only through the design system's `ButtonStyle`. Plus Approachable Concurrency and MainActor default isolation in the app target.
 - ESLint motion bans with the first widget: no `ease-in`, no `transition: all`, no `scale(0)`, no raw `ms` or `cubic-bezier(` values. Use `var(--ub-motion-*)`.

@@ -7,7 +7,7 @@ Agents write all the code here and no person reviews it. A rule counts only if a
 1. Branch from `main` as `agent/<topic>`.
 2. Name the data shape first, in `GLOSSARY.md` words.
 3. Make the smallest change that meets the goal, with tests through the module's entry points. A bug fix lands with a test that failed first.
-4. Run `pnpm check`, `./scripts/prove-gates.sh`, `./scripts/guard-gates.sh` and `./scripts/guard-stack.sh`.
+4. Start the database with `supabase start`, or `./scripts/local-db.sh` where Docker isn't available. Then run `pnpm check`, `./scripts/prove-gates.sh`, `./scripts/guard-gates.sh` and `./scripts/guard-stack.sh`.
 5. Review your diff as a fresh reader (below), fix what it finds, and run the checks again.
 6. Push the branch. CI runs the same checks and fast-forwards `main` when green. If CI says `main moved`, rebase on `origin/main` and push again.
 

@@ -1,0 +1,22 @@
+{
+  "name": "@upbloom/db",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "dependencies": {
+    "@upbloom/contract": "workspace:*",
+    "kysely": "0.29.9",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@types/pg": "8.23.1",
+    "kysely-codegen": "0.20.0",
+    "zod": "4.6.7"
+  },
+  "scripts": {
+    "gen": "kysely-codegen --dialect postgres --url postgresql://postgres:postgres@127.0.0.1:54322/postgres --include-pattern \"public.*\" --date-parser string --out-file schema.generated.ts && biome format --write schema.generated.ts"
+  }
+}

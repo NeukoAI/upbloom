@@ -4,9 +4,15 @@
   "type": "module",
   "license": "MIT",
   "exports": {
-    ".": "./index.ts"
+    ".": "./index.ts",
+    "./plan": "./plan.ts",
+    "./changes": "./changes.ts",
+    "./api": "./api.ts"
   },
   "dependencies": {
     "zod": "4.6.7"
+  },
+  "scripts": {
+    "gen": "node gen.ts && biome format --write openapi.json"
   }
 }

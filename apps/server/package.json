@@ -1,0 +1,22 @@
+{
+  "name": "@upbloom/server",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "scripts": {
+    "start": "node main.ts"
+  },
+  "dependencies": {
+    "@hono/mcp": "0.4.0",
+    "@hono/node-server": "2.1.11",
+    "@hono/standard-validator": "0.4.1",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@upbloom/contract": "workspace:*",
+    "@upbloom/core": "workspace:*",
+    "@upbloom/db": "workspace:*",
+    "hono": "4.13.23",
+    "jose": "6.3.0",
+    "kysely": "0.29.9",
+    "zod": "4.6.7"
+  }
+}

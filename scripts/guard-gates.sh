@@ -1,6 +1,7 @@
 #!/bin/sh
 # Gates only get stricter. Fails when a gate file changes, a test file is deleted, or an
-# applied migration is edited, unless the same diff adds an ADR in docs/adr/.
+# applied migration is edited, unless the same diff adds an ADR in docs/adr/. Also fails when a
+# skill vendored by `npx skills` changes without skills-lock.json changing with it.
 # Reads "STATUS<TAB>PATH" lines from $GUARD_DIFF if set, else diffs against origin/main.
 set -eu
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -37,6 +38,17 @@ if [ -n "$edited_migrations" ]; then
   echo "Applied migrations are append-only. Write a new migration instead of editing:" >&2
   printf '  %s\n' $edited_migrations >&2
   fail=1
+fi
+
+lock_changed=$(printf '%s\n' "$diff" | awk -F'\t' '$2=="skills-lock.json"' | head -n1)
+if [ -z "$lock_changed" ] && [ -f skills-lock.json ]; then
+  vendored=$(node -e 'console.log(Object.keys(require("./skills-lock.json").skills).join("|"))')
+  edited_skills=$(printf '%s\n' "$diff" | awk -F'\t' -v re="^\\.claude/skills/($vendored)/" '$2 ~ re {print $2}')
+  if [ -n "$edited_skills" ]; then
+    echo "Vendored skills change only through npx skills, which updates skills-lock.json:" >&2
+    printf '  %s\n' $edited_skills >&2
+    fail=1
+  fi
 fi
 
 exit $fail

@@ -9,7 +9,8 @@
       "**/*.json",
       "!**/node_modules",
       "!**/dist",
-      "!apps/ios"
+      "!apps/ios",
+      "!.claude/skills"
     ]
   }
 }

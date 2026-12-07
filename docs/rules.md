@@ -22,7 +22,8 @@
 | No raw colors or font sizes in UI code | hex, `rgb()`, `hsl()` and numeric `fontSize` bans; SwiftLint `no_raw_color`, `no_raw_font_size` |
 | Files stay under 300 lines | `max-lines`; SwiftLint `file_length` |
 | Glossary words only | `scripts/check-words.py` reads `_Avoid_` from `GLOSSARY.md` and greps source |
-| No em dashes | `scripts/check-words.py` over every tracked text file |
+| No em dashes | `scripts/check-words.py` over every tracked text file except skills vendored in `skills-lock.json` ([ADR 0007](adr/0007-vendored-skills-skip-our-prose-rules.md)) |
+| Vendored skills change only through `npx skills` | `scripts/guard-gates.sh` fails when a vendored skill changes without `skills-lock.json` |
 | Code is formatted | `biome format` in `pnpm check` |
 | Gates only get stricter; tests aren't deleted | `scripts/guard-gates.sh` needs an ADR for either |
 | Applied migrations are append-only | `scripts/guard-gates.sh`, no escape |

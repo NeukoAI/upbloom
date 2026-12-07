@@ -54,11 +54,13 @@ rm -rf packages/contract/inner packages/db
 words="python3 scripts/check-words.py packages/contract/bad.ts"
 expect_fail "no em dashes" "$words" packages/contract/bad.ts "export const s = \"a $(printf '\342\200\224') b\";"
 expect_fail "no glossary Avoid words" "$words" packages/contract/bad.ts 'export const dailyQuest = 1;'
+expect_fail "em dashes in our own skills" "python3 scripts/check-words.py .claude/skills/upbloom-bad/SKILL.md" .claude/skills/upbloom-bad/SKILL.md "a $(printf '\342\200\224') b"
 
 diff_file=$(mktemp)
 guard="GUARD_DIFF=$diff_file ./scripts/guard-gates.sh"
 expect_fail "gate edits need an ADR" "$guard" "$diff_file" "$(printf 'M\teslint.config.js')"
 expect_fail "test deletions need an ADR" "$guard" "$diff_file" "$(printf 'D\tpackages/contract/tests/contract.test.ts')"
+expect_fail "vendored skills change only through npx skills" "$guard" "$diff_file" "$(printf 'M\t.claude/skills/animate/SKILL.md')"
 expect_fail "migrations are append-only" "$guard" "$diff_file" "$(printf 'M\tsupabase/migrations/0001_init.sql\nA\tdocs/adr/9999-x.md')"
 
 expect_fail "migrations need the RLS test" "./scripts/guard-stack.sh" supabase/migrations/0001_bad.sql 'select 1;'

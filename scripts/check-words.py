@@ -1,5 +1,9 @@
-"""Fails on em dashes anywhere tracked, and on GLOSSARY Avoid words in source code."""
+"""Fails on em dashes anywhere tracked, and on GLOSSARY Avoid words in source code.
 
+Skills vendored by `npx skills` (listed in skills-lock.json) are upstream text and are skipped.
+"""
+
+import json
 import pathlib
 import re
 import subprocess
@@ -26,6 +30,13 @@ def tracked(paths: list[str]) -> list[pathlib.Path]:
     return [ROOT / line for line in out.stdout.splitlines()]
 
 
+def vendored_skill_dirs() -> tuple[str, ...]:
+    lock = ROOT / "skills-lock.json"
+    if not lock.is_file():
+        return ()
+    return tuple(f".claude/skills/{name}/" for name in json.loads(lock.read_text())["skills"])
+
+
 def avoid_words() -> list[str]:
     glossary = (ROOT / "GLOSSARY.md").read_text()
     listed = {
@@ -49,10 +60,13 @@ def pattern(term: str) -> re.Pattern[str]:
 
 def main() -> int:
     terms = [(t, pattern(t)) for t in avoid_words()]
+    vendored = vendored_skill_dirs()
     problems: list[str] = []
     for path in tracked(sys.argv[1:]):
         rel = path.relative_to(ROOT).as_posix()
-        if path.name in SKIP_FILES or path.suffix not in TEXT_EXTS or not path.is_file():
+        if rel.startswith(vendored) or path.name in SKIP_FILES:
+            continue
+        if path.suffix not in TEXT_EXTS or not path.is_file():
             continue
         for n, line in enumerate(path.read_text(errors="ignore").splitlines(), 1):
             if EM_DASH in line:

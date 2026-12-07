@@ -4,4 +4,4 @@ No person reviews code, so CI is the only gate. An Agent pushes `agent/<topic>`,
 
 ## Consequences
 
-Promotion is fast-forward only, so parallel Agents serialize. The one who lands second rebases and pushes again. Until a GitHub ruleset requires the `check` status on `main`, a direct push is still possible, and the `revert` job is the backstop.
+Promotion is fast-forward only, so parallel Agents serialize. The one who lands second rebases and pushes again. A GitHub ruleset on `main` requires the `check` status, blocks force pushes and blocks deletion, so GitHub refuses any commit that has not passed CI.

@@ -8,6 +8,7 @@ The architecture has no open design gaps. These are the things left, and most ne
 
 | Open item | Who | Blocks |
 |---|---|---|
+| Turn on the `main` ruleset. GitHub requires Pro (about $4 a month) or a public repo for rulesets on a private repo. | austin | Hard enforcement of the CI gate. Until then the pre-push hook and the `revert` job are the gate. |
 | Apple Developer account, HealthKit entitlement, APNs key | austin | Any iOS build on a device, background Health reads, pushes |
 | A Mac for iOS builds, or paid macOS runner minutes for CI | austin | iOS work by agents |
 | Supabase projects for dev and prod, with the OAuth 2.1 server and dynamic client registration on | austin creates, agents configure | The server, Agent sign-in |
@@ -69,8 +70,9 @@ The architecture has no open design gaps. These are the things left, and most ne
 1. An agent pushes `agent/<topic>`. The pre-push hook in `.githooks/pre-push` runs `pnpm check` first. `pnpm install` turns the hook on.
 2. CI runs `pnpm check` and `scripts/prove-gates.sh`.
 3. When green, the `promote` job fast-forwards `main` to that exact commit. If `main` moved, the job fails and the agent rebases.
+4. If a red commit ever reaches `main` directly, the `revert` job reverts it.
 
-The `main` ruleset requires the `check` status, blocks force pushes and blocks deletion, with no bypass. GitHub refuses any push to `main` whose commit has not passed `check`. Verified Dec 7 2026.
+With the ruleset on, GitHub also rejects any push to `main` whose commit has not passed `check`. That makes step 4 a backstop instead of the gate.
 
 **What makes the repo easy for agents to get right**
 

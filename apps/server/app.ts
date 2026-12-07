@@ -8,7 +8,7 @@ import type { Verifier } from "./auth.ts";
 import { type Env, errorBody, v1 } from "./lib/http.ts";
 import { logError } from "./lib/log.ts";
 import { handleMcp } from "./lib/mcp.ts";
-import { NotFound } from "./lib/plan.ts";
+import { Conflict, Forbidden, NotFound } from "./lib/write.ts";
 
 export interface Deps {
   readonly db: Db;
@@ -54,6 +54,8 @@ export const createApp = ({ db, verify, publicUrl, authServer }: Deps) => {
     .all("/mcp", handleMcp(db))
     .onError((error, c) => {
       if (error instanceof NotFound) return c.json(errorBody("not_found", error.message), 404);
+      if (error instanceof Conflict) return c.json(errorBody("conflict", error.message), 409);
+      if (error instanceof Forbidden) return c.json(errorBody("forbidden", error.message), 403);
       if (error instanceof HTTPException) return error.getResponse();
       logError(error, { method: c.req.method, path: c.req.path });
       return c.json(errorBody("internal", "Something went wrong on our side."), 500);

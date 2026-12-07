@@ -1,7 +1,7 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { tools } from "@upbloom/contract/api";
-import { Todo, TodoList } from "@upbloom/contract/plan";
+import { Goal, GoalList, Todo, TodoList } from "@upbloom/contract/plan";
 import { afterAll, describe, expect, it } from "vitest";
 import { app, call, db, opId, runTwice, tokenFor } from "./harness.ts";
 
@@ -103,6 +103,30 @@ describe("MCP server", () => {
         todo_id: crypto.randomUUID(),
       }),
     ).toMatchObject({ isError: true });
+  });
+
+  it("turns an Agent's Goal into a Suggestion and refuses its changes", async () => {
+    const { agent } = await asAgent();
+    const added = await agent.callTool({
+      name: "manage_goal",
+      arguments: {
+        action: "add",
+        idempotency_key: opId(),
+        title: "Meditate",
+        area: "spirit",
+        every_day: true,
+        minutes: 10,
+      },
+    });
+    const goal = Goal.parse(added.structuredContent);
+    expect(goal).toMatchObject({ status: "suggested", habit: true, added_by: "agent_says" });
+    const started = await agent.callTool({
+      name: "manage_goal",
+      arguments: { action: "start", idempotency_key: opId(), goal_id: goal.id },
+    });
+    expect(started.isError).toBe(true);
+    const listed = await agent.callTool({ name: "list_goals", arguments: {} });
+    expect(GoalList.parse(listed.structuredContent).goals).toEqual([goal]);
   });
 
   it("refuses an MCP call with no token", async () => {

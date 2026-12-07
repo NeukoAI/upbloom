@@ -1,7 +1,14 @@
 import { z } from "zod";
 import { Changes, ChangesQuery } from "./changes.ts";
 import {
+  ChangeGoal,
   CompleteTodo,
+  Goal,
+  GoalList,
+  GoalListQuery,
+  GoalParams,
+  ManageGoalInput,
+  NewGoal,
   ManageTodoInput,
   NewTodo,
   Todo,
@@ -10,7 +17,14 @@ import {
   TodoParams,
 } from "./plan.ts";
 
-export const ErrorCode = z.enum(["unauthorized", "not_found", "invalid_request", "internal"]);
+export const ErrorCode = z.enum([
+  "unauthorized",
+  "forbidden",
+  "not_found",
+  "conflict",
+  "invalid_request",
+  "internal",
+]);
 export type ErrorCode = z.infer<typeof ErrorCode>;
 
 export const ErrorBody = z
@@ -41,6 +55,28 @@ export const routes = {
     body: CompleteTodo,
     response: Todo,
   },
+  listGoals: {
+    method: "get",
+    path: "/v1/goals",
+    summary: "List Goals and Habits. Leave out status to get all of them.",
+    query: GoalListQuery,
+    response: GoalList,
+  },
+  addGoal: {
+    method: "post",
+    path: "/v1/goals",
+    summary: "Add a Goal or Habit and make it active.",
+    body: NewGoal,
+    response: Goal,
+  },
+  changeGoal: {
+    method: "post",
+    path: "/v1/goals/{goal_id}/actions",
+    summary: "Start, finish, defer or drop a Goal.",
+    params: GoalParams,
+    body: ChangeGoal,
+    response: Goal,
+  },
   changes: {
     method: "get",
     path: "/v1/changes",
@@ -63,5 +99,17 @@ export const tools = {
       "Add a To-do, or mark one done. Your completion shows as Agent says until the person or a Source backs it.",
     input: ManageTodoInput,
     output: z.object(Todo.shape),
+  },
+  list_goals: {
+    description:
+      "List the person's Goals and Habits. At most 3 Goals and 5 Habits are active at once.",
+    input: GoalListQuery,
+    output: z.object(GoalList.shape),
+  },
+  manage_goal: {
+    description:
+      "Add a Goal or Habit, or start, finish, defer or drop one. A Goal an Agent adds is a Suggestion until the person starts it. An Agent cannot change Goals the person already has.",
+    input: ManageGoalInput,
+    output: z.object(Goal.shape),
   },
 } as const;

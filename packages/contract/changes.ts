@@ -1,6 +1,15 @@
 import { z } from "zod";
 
-export const Action = z.enum(["todo.added", "todo.completed"]);
+export const Action = z.enum([
+  "todo.added",
+  "todo.completed",
+  "goal.added",
+  "goal.suggested",
+  "goal.started",
+  "goal.finished",
+  "goal.deferred",
+  "goal.dropped",
+]);
 export type Action = z.infer<typeof Action>;
 
 export const View = z.enum(["today", "progress"]).meta({ id: "View" });

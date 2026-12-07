@@ -1,24 +1,11 @@
-import { randomUUID } from "node:crypto";
-import type { UserId } from "@upbloom/contract";
-import type { Action } from "@upbloom/contract/changes";
 import { type Day, Todo, type TodoCommand, TodoId, TodoList } from "@upbloom/contract/plan";
-import { dayIn, isDone } from "@upbloom/core/plan";
+import { isDone } from "@upbloom/core/plan";
 import { asUser, type DB, type Db, type UserTx } from "@upbloom/db";
 import type { Selectable } from "kysely";
 import type { Caller } from "../auth.ts";
-
-export class NotFound extends Error {}
+import { NotFound, once, today } from "./write.ts";
 
 type Add = Extract<TodoCommand, { action: "add" }>;
-
-const today = async (tx: UserTx, userId: UserId, now: Date): Promise<Day> => {
-  const { timezone } = await tx
-    .selectFrom("users")
-    .select("timezone")
-    .where("id", "=", userId)
-    .executeTakeFirstOrThrow();
-  return dayIn(timezone, now);
-};
 
 const withCompletions = async (tx: UserTx, rows: readonly Selectable<DB["todos"]>[]) => {
   const completions =
@@ -69,56 +56,6 @@ const getTodo = (db: Db, caller: Caller, id: TodoId): Promise<Todo> =>
     if (todo === undefined) throw new NotFound(`No To-do ${id}`);
     return todo;
   });
-
-interface Write {
-  readonly targetId: string;
-  readonly action: Action | null;
-}
-
-const isOpKeyConflict = (error: unknown): boolean =>
-  error instanceof Error &&
-  "constraint" in error &&
-  error.constraint === "activity_log_user_id_op_key_key";
-
-const once = async (
-  db: Db,
-  caller: Caller,
-  opKey: string,
-  write: (tx: UserTx, userId: UserId) => Promise<Write>,
-): Promise<string> => {
-  const attempt = () =>
-    asUser(db, caller.claims, async (tx, userId) => {
-      const key = `${caller.actor}:${opKey}`;
-      const prior = await tx
-        .selectFrom("activity_log")
-        .select("target_id")
-        .where("op_key", "=", key)
-        .executeTakeFirst();
-      if (prior !== undefined) return prior.target_id;
-      const { targetId, action } = await write(tx, userId);
-      if (action !== null) {
-        await tx
-          .insertInto("activity_log")
-          .values({
-            user_id: userId,
-            group_id: randomUUID(),
-            op_key: key,
-            actor: caller.actor,
-            provenance: caller.provenance,
-            action,
-            target_id: targetId,
-          })
-          .execute();
-      }
-      return targetId;
-    });
-  try {
-    return await attempt();
-  } catch (error) {
-    if (isOpKeyConflict(error)) return attempt();
-    throw error;
-  }
-};
 
 export const addTodo = async (db: Db, caller: Caller, opKey: string, add: Omit<Add, "action">) => {
   const id = await once(db, caller, opKey, async (tx, userId) => {

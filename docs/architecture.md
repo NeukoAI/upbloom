@@ -1,6 +1,6 @@
 # Upbloom architecture
 
-Status: Dec 7 2026. The first backend slice is built: To-dos and Completions over the JSON API and MCP, with the change feed. Everything else here is the plan.
+Status: Dec 7 2026. Built: To-dos and Completions, and Goals and Habits with the cap, over the JSON API and MCP, with the change feed. Everything else here is the plan.
 
 Upbloom has two front doors: a native iOS app and a remote MCP server that Claude, ChatGPT, Cursor and the Claude Code plugin call. Both read and write the same account through one backend on Supabase. This doc picks the stack, the repo layout, and the rules that keep the codebase small and correct.
 

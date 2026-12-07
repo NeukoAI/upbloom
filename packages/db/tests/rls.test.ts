@@ -33,6 +33,19 @@ const seeds: Record<keyof DB, (tx: UserTx, userId: string) => Promise<unknown>> 
       .values({ user_id: userId, todo_id: todo.id, actor: "you", provenance: "you" })
       .execute();
   },
+  goals: (tx, userId) =>
+    tx
+      .insertInto("goals")
+      .values({
+        user_id: userId,
+        title: "Run a 10k",
+        area: "body",
+        habit: false,
+        status: "active",
+        created_by: "you",
+        provenance: "you",
+      })
+      .execute(),
   activity_log: (tx, userId) =>
     tx
       .insertInto("activity_log")

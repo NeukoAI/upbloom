@@ -142,6 +142,143 @@
         }
       }
     },
+    "/v1/goals": {
+      "get": {
+        "operationId": "listGoals",
+        "summary": "List Goals and Habits. Leave out status to get all of them.",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/GoalStatus"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoalList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "addGoal",
+        "summary": "Add a Goal or Habit and make it active.",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewGoal"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Goal"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/goals/{goal_id}/actions": {
+      "post": {
+        "operationId": "changeGoal",
+        "summary": "Start, finish, defer or drop a Goal.",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "goal_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/GoalId"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeGoal"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Goal"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/changes": {
       "get": {
         "operationId": "changes",
@@ -351,6 +488,131 @@
         "required": ["op_id"],
         "additionalProperties": false
       },
+      "GoalId": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "#/components/schemas/GoalId",
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+      },
+      "GoalStatus": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "#/components/schemas/GoalStatus",
+        "type": "string",
+        "enum": ["suggested", "active", "done", "deferred", "dropped"]
+      },
+      "GoalAction": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "#/components/schemas/GoalAction",
+        "type": "string",
+        "enum": ["start", "finish", "defer", "drop"],
+        "description": "start also brings back a deferred Goal."
+      },
+      "Goal": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "#/components/schemas/Goal",
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/GoalId"
+          },
+          "title": {
+            "type": "string"
+          },
+          "area": {
+            "type": "string",
+            "enum": ["body", "work", "mind", "spirit"]
+          },
+          "habit": {
+            "type": "boolean",
+            "description": "Done every day in about 20 minutes or less."
+          },
+          "status": {
+            "$ref": "#/components/schemas/GoalStatus"
+          },
+          "added_by": {
+            "type": "string",
+            "enum": ["you", "verified", "agent_says"]
+          }
+        },
+        "required": ["id", "title", "area", "habit", "status", "added_by"],
+        "additionalProperties": false
+      },
+      "GoalList": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "#/components/schemas/GoalList",
+        "type": "object",
+        "properties": {
+          "goals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Goal"
+            }
+          }
+        },
+        "required": ["goals"],
+        "additionalProperties": false
+      },
+      "NewGoal": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "#/components/schemas/NewGoal",
+        "type": "object",
+        "properties": {
+          "op_id": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 100,
+            "description": "Unique per write. A retry with the same key returns the first answer."
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "area": {
+            "type": "string",
+            "enum": ["body", "work", "mind", "spirit"]
+          },
+          "every_day": {
+            "type": "boolean",
+            "description": "Whether it is done every day."
+          },
+          "minutes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 600,
+            "description": "About how long one go takes."
+          },
+          "replace_goal_id": {
+            "description": "When 3 Goals or 5 Habits are already active, the one to defer to make room.",
+            "$ref": "#/components/schemas/GoalId"
+          }
+        },
+        "required": ["op_id", "title", "area", "every_day", "minutes"],
+        "additionalProperties": false
+      },
+      "ChangeGoal": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "#/components/schemas/ChangeGoal",
+        "type": "object",
+        "properties": {
+          "op_id": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 100,
+            "description": "Unique per write. A retry with the same key returns the first answer."
+          },
+          "action": {
+            "$ref": "#/components/schemas/GoalAction"
+          },
+          "replace_goal_id": {
+            "description": "When 3 Goals or 5 Habits are already active, the one to defer to make room.",
+            "$ref": "#/components/schemas/GoalId"
+          }
+        },
+        "required": ["op_id", "action"],
+        "additionalProperties": false
+      },
       "ErrorBody": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "$id": "#/components/schemas/ErrorBody",
@@ -361,7 +623,14 @@
             "properties": {
               "code": {
                 "type": "string",
-                "enum": ["unauthorized", "not_found", "invalid_request", "internal"]
+                "enum": [
+                  "unauthorized",
+                  "forbidden",
+                  "not_found",
+                  "conflict",
+                  "invalid_request",
+                  "internal"
+                ]
               },
               "message": {
                 "type": "string"

@@ -39,7 +39,7 @@ _Avoid_: pause, vacation mode
 ## The list
 
 **Goal**:
-Something the person is working toward over a week or longer, in one **Area**. At most 3 are active at once.
+Something the person is working toward over a week or longer, in one **Area**. At most 3 are active at once. A Goal is suggested, active, done, deferred or dropped. Starting one when 3 are active defers another.
 _Avoid_: quest, objective, target
 
 **Habit**:

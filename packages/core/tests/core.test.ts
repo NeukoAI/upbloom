@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { staleViews } from "../changes.ts";
-import { dayIn, isDone } from "../plan.ts";
+import { dayIn, isDone, isHabit, nextStatus, roomFor } from "../plan.ts";
 
 describe("plan", () => {
   it("is done while any Completion is live", () => {
@@ -24,5 +24,51 @@ describe("changes", () => {
       "progress",
     ]);
     expect(staleViews([])).toEqual([]);
+  });
+});
+
+describe("Goals", () => {
+  const active = (habit: boolean, n: number) =>
+    Array.from({ length: n }, (_, i) => ({ id: `g${String(i)}`, habit }));
+
+  it("counts a daily Goal of 20 minutes or less as a Habit", () => {
+    expect(isHabit({ everyDay: true, minutes: 20 })).toBe(true);
+    expect(isHabit({ everyDay: true, minutes: 21 })).toBe(false);
+    expect(isHabit({ everyDay: false, minutes: 10 })).toBe(false);
+  });
+
+  it("holds 3 active Goals and 5 Habits, counted apart", () => {
+    expect(roomFor(active(false, 2), false, undefined).ok).toBe(true);
+    expect(roomFor(active(false, 3), false, undefined).ok).toBe(false);
+    expect(roomFor([...active(false, 3), ...active(true, 4)], true, undefined).ok).toBe(true);
+    expect(roomFor(active(true, 5), true, undefined).ok).toBe(false);
+  });
+
+  it("makes room only by replacing an active Goal of the same kind", () => {
+    expect(roomFor(active(false, 3), false, "g1").ok).toBe(true);
+    expect(roomFor(active(false, 3), false, "g9").ok).toBe(false);
+    expect(roomFor(active(true, 5), false, "g1").ok).toBe(false);
+  });
+
+  it.each([
+    ["suggested", "start", "active"],
+    ["suggested", "drop", "dropped"],
+    ["active", "finish", "done"],
+    ["active", "defer", "deferred"],
+    ["active", "drop", "dropped"],
+    ["deferred", "start", "active"],
+    ["deferred", "drop", "dropped"],
+  ] as const)("moves a %s Goal on %s to %s", (from, action, to) => {
+    expect(nextStatus(from, action)).toBe(to);
+  });
+
+  it.each([
+    ["suggested", "finish"],
+    ["active", "start"],
+    ["deferred", "finish"],
+    ["done", "start"],
+    ["dropped", "start"],
+  ] as const)("refuses %s then %s", (from, action) => {
+    expect(nextStatus(from, action)).toBeUndefined();
   });
 });

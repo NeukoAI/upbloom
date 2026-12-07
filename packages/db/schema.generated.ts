@@ -37,6 +37,19 @@ export interface Completions {
   user_id: string;
 }
 
+export interface Goals {
+  area: string;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  habit: boolean;
+  id: Generated<string>;
+  provenance: string;
+  status: string;
+  status_at: Generated<Timestamp>;
+  title: string;
+  user_id: string;
+}
+
 export interface Todos {
   area: string;
   created_at: Generated<Timestamp>;
@@ -58,6 +71,7 @@ export interface Users {
 export interface DB {
   activity_log: ActivityLog;
   completions: Completions;
+  goals: Goals;
   todos: Todos;
   users: Users;
 }

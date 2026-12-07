@@ -4,6 +4,7 @@ import type { Db } from "@upbloom/db";
 import { type Context, Hono } from "hono";
 import type { Caller } from "../auth.ts";
 import { changesSince } from "./changes.ts";
+import { addGoal, changeGoal, listGoals } from "./goals.ts";
 import { addTodo, completeTodo, listTodos } from "./plan.ts";
 
 export interface Env {
@@ -55,6 +56,37 @@ export const v1 = (db: Db) =>
             c.req.valid("param").todo_id,
           ),
         ),
+    )
+    .get(
+      honoPath(routes.listGoals.path),
+      sValidator("query", routes.listGoals.query, rejectInvalid),
+      async (c) => c.json(await listGoals(db, c.get("caller"), c.req.valid("query").status)),
+    )
+    .post(
+      honoPath(routes.addGoal.path),
+      sValidator("json", routes.addGoal.body, rejectInvalid),
+      async (c) => {
+        const { op_id, ...add } = c.req.valid("json");
+        return c.json(await addGoal(db, c.get("caller"), op_id, add));
+      },
+    )
+    .post(
+      honoPath(routes.changeGoal.path),
+      sValidator("param", routes.changeGoal.params, rejectInvalid),
+      sValidator("json", routes.changeGoal.body, rejectInvalid),
+      async (c) => {
+        const { op_id, action, replace_goal_id } = c.req.valid("json");
+        return c.json(
+          await changeGoal(
+            db,
+            c.get("caller"),
+            op_id,
+            c.req.valid("param").goal_id,
+            action,
+            replace_goal_id,
+          ),
+        );
+      },
     )
     .get(
       honoPath(routes.changes.path),
